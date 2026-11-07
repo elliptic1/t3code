@@ -5,7 +5,7 @@ import {
   planPinnedReorder,
 } from "@t3tools/client-runtime/state/thread-sort";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import type { EnvironmentId } from "@t3tools/contracts";
+import { belongsToAnotherThread, type EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
@@ -283,7 +283,7 @@ export function threadDropLifecycle(
   return {
     pin: false,
     unpin: thread.pinnedAt != null,
-    unsettle: thread.settledOverride === "settled",
+    unsettle: thread.settledOverride === "settled" || belongsToAnotherThread(thread),
     unsnooze: effectiveSnoozed(thread, { now }),
   };
 }

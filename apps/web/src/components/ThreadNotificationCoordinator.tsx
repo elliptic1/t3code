@@ -5,6 +5,7 @@ import {
   type PendingSubagentRequest,
   presentThreadShell,
 } from "@t3tools/client-runtime/state/models";
+import { belongsInStartedByAgents } from "@t3tools/client-runtime/state/thread-inbox";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
@@ -48,6 +49,7 @@ interface NotificationState extends ThreadNotificationObservation {
   readonly subagentRequest: PendingSubagentRequest | null;
   readonly thread: EnvironmentThreadShell;
   readonly status: SidebarThreadStatus;
+  readonly startedByAgents: boolean;
 }
 
 type ToastId = ReturnType<typeof toastManager.add>;
@@ -268,12 +270,12 @@ export function startThreadNotifications(
       const thread = presentThreadShell(environmentId, rawThread, subagentRequest);
       let status = resolveSidebarThreadStatus(thread);
       if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
+      const startedByAgents = belongsInStartedByAgents(thread);
       const needsAttention =
         status === "input" ||
         status === "request" ||
         status === "approval" ||
-        status === "failed" ||
-        status === "limited";
+        (!startedByAgents && (status === "failed" || status === "limited"));
       const requestId = needsAttention ? resolveBackgroundThreadRequest(thread).requestId : null;
       // Queued messages become the latest run while a request stays pending, so a request
       // with an id is keyed by that id alone and announces once.
@@ -291,6 +293,7 @@ export function startThreadNotifications(
         subagentRequest,
         thread,
         status,
+        startedByAgents,
         attention,
         requestId,
         settled,
@@ -307,7 +310,7 @@ export function startThreadNotifications(
     for (const [prior, state] of changed) {
       entry.gate.observe(state.thread.id, prior, state, {
         archived: state.thread.archivedAt !== null,
-        quiet: state.raw.latestRunStopRequested === true,
+        quiet: state.raw.latestRunStopRequested === true || state.startedByAgents,
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }

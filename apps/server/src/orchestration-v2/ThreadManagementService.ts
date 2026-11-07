@@ -88,11 +88,12 @@ export function withCreationProvenance(
 ): OrchestrationV2Command {
   switch (command.type) {
     case "thread.create": {
-      // Only the server stamps a link's origin or folds in a first message, so a client cannot.
+      // Only the server stamps launch provenance and folds in the first message.
       const {
         linkOrigin: _linkOrigin,
         delegatedFrom: _delegatedFrom,
         initialMessage: _initialMessage,
+        launchedByThreadId: _launchedByThreadId,
         ...rest
       } = command;
       return { ...rest, ...provenance };

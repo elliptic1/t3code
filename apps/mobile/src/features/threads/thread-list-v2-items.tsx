@@ -331,6 +331,14 @@ const SHELF_COPY = {
     collapse: msg("Collapses the working threads."),
     expand: msg("Expands the working threads."),
   },
+  agents: {
+    label: msg("Started by agents", { $context: "thread list section" }),
+    count: msg(
+      "{count, plural, one {{count} thread started by agents} other {{count} threads started by agents}}",
+    ),
+    collapse: msg("Collapses the threads started by agents."),
+    expand: msg("Expands the threads started by agents."),
+  },
   snoozed: {
     label: msg("Snoozed", { $context: "thread list section" }),
     count: msg("{count, plural, one {{count} snoozed thread} other {{count} snoozed threads}}"),
@@ -372,6 +380,12 @@ export const ThreadListV2WorkingShelfHeader = memo(function ThreadListV2WorkingS
   props: ThreadListV2ShelfHeaderProps,
 ) {
   return <ThreadListV2ShelfHeader {...props} kind="working" />;
+});
+
+export const ThreadListV2AgentsShelfHeader = memo(function ThreadListV2AgentsShelfHeader(
+  props: ThreadListV2ShelfHeaderProps,
+) {
+  return <ThreadListV2ShelfHeader {...props} kind="agents" />;
 });
 
 export const ThreadListV2SnoozedShelfHeader = memo(function ThreadListV2SnoozedShelfHeader(

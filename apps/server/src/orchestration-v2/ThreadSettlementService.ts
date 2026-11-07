@@ -7,7 +7,9 @@ import { resolveProjectScripts, settleProjectScript } from "@t3tools/shared/proj
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import {
+  belongsToAnotherThread,
   CommandId,
+  isListedThreadLineage,
   isOrchestrationV2WorkActive,
   type ThreadId,
   type OrchestrationV2DomainEvent,
@@ -230,6 +232,17 @@ export function isSnoozed(
   return !wokeOnError;
 }
 
+function finishedWorkForAnotherThread(
+  thread: ProjectionStore.ProjectionSettlementCandidate,
+): boolean {
+  return (
+    belongsToAnotherThread(thread) &&
+    thread.latestRunCompletedAt !== null &&
+    // A usage-limit failure waits for its resume or model fallback, which skip settled threads.
+    !(thread.status === "failed" && thread.lastErrorClass === "usage_limit")
+  );
+}
+
 export function resolveAutoSettlementAt(input: {
   readonly thread: ProjectionStore.ProjectionSettlementCandidate;
   readonly pullRequest: SettlementPullRequest | null;
@@ -262,6 +275,7 @@ export function resolveAutoSettlementAt(input: {
   }
   if (!isAutoSettlementCandidate(thread, input.nowMs)) return null;
   const activityAtMs = threadActivityAtMs(thread);
+  if (finishedWorkForAnotherThread(thread)) return DateTime.makeUnsafe(activityAtMs);
   if (pullRequest !== null && pullRequestSettles(thread, pullRequest, input.autoSettleOnMerge)) {
     return DateTime.makeUnsafe(activityAtMs);
   }
@@ -370,8 +384,12 @@ export const make = Effect.gen(function* () {
     // A thread that is not a candidate now (still running) must not keep a merged PR's quiet entry.
     if (mergedPullRequest !== null) yield* pauseQuietReads();
     const settings = yield* settingsService.getSettings;
+    // With every rule off, work another thread started still settles when it ends.
     const automaticSettlementEnabled = autoSettlementConfigured(settings);
-    const threads = yield* projections.getSettlementCandidates(threadId);
+    const threads = yield* projections.getSettlementCandidates(
+      threadId,
+      automaticSettlementEnabled ? undefined : { startedByAnotherThread: true },
+    );
     if (threads.length === 0) return;
     const projectShells = yield* projectStore.listShells();
     const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
@@ -382,7 +400,9 @@ export const make = Effect.gen(function* () {
     // Merge events resweep all candidates because unlinked threads settle through branch lookup.
     const candidates = threads.filter(
       (thread) =>
-        (automaticSettlementEnabled || thread.lineage.relationshipToParent === "subagent") &&
+        (automaticSettlementEnabled ||
+          thread.lineage.relationshipToParent === "subagent" ||
+          belongsToAnotherThread(thread)) &&
         isAutoSettlementCandidate(thread, nowMs),
     );
 
@@ -468,6 +488,8 @@ export const make = Effect.gen(function* () {
           thread.linkedPullRequest != null ||
           thread.branchPullRequest != null,
       );
+    // Pull request lookups serve only the merge and inactivity rules, which are all off here.
+    if (!automaticSettlementEnabled) return;
     const lookupCwdByThreadId = new Map<string, string>();
     yield* Effect.forEach(
       lookupCandidates,
@@ -778,6 +800,11 @@ export const make = Effect.gen(function* () {
       // Recheck after closing and worktree I/O; only live, settled threads may run scripts.
       const thread = yield* projections.getThread(threadId);
       if (thread.deletedAt !== null || thread.settledOverride !== "settled") return;
+      for (const sharer of yield* projections.getThreadWorktreePaths()) {
+        if (sharer.worktreePath !== worktreePath || sharer.threadId === threadId) continue;
+        const other = yield* projections.getThread(sharer.threadId);
+        if (isListedThreadLineage(other.lineage) && other.settledOverride !== "settled") return;
+      }
       const settledAtMs = toMillis(thread.settledAt);
       if (settledAtMs === null || settleActionRunAt.get(threadId) === settledAtMs) return;
       // The parent's worktree belongs to the parent; shared-worktree children

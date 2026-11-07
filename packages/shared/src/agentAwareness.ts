@@ -1,4 +1,5 @@
 import {
+  belongsToAnotherThread,
   isListedThreadLineage,
   type EnvironmentId,
   isProviderNativeSubagentThread,
@@ -87,7 +88,11 @@ export interface ProjectThreadAwarenessV2Input {
   readonly thread: Pick<
     OrchestrationV2ThreadShell,
     | "activityRunStatus"
+    | "delegatedFrom"
     | "id"
+    | "launchedByThreadId"
+    | "snoozedAt"
+    | "latestUserAuthoredMessageAt"
     | "lineage"
     | "latestRunBackgroundWake"
     | "latestRunStopRequested"
@@ -114,6 +119,13 @@ export function projectThreadAwarenessV2(
     return null;
   }
   if (phase === "completed" && thread.latestRunStopRequested === true) return null;
+  if (
+    belongsToAnotherThread(thread) &&
+    phase !== "waiting_for_input" &&
+    phase !== "waiting_for_approval"
+  ) {
+    return null;
+  }
   // Resolve the phase first so live or waiting work stays visible after settlement.
   const runStatus = thread.activityRunStatus ?? thread.status;
   if (
