@@ -39,17 +39,14 @@ it. Very large code blocks are shown without syntax highlighting.
 
 ## Dictate a draft
 
-Use the microphone beside Send on macOS desktop, supported iPhones and iPads,
-or Android devices with a speech-recognition app installed. Dictation inserts
+Use the microphone beside Send on macOS desktop or supported iPhones and iPads.
+On Android, use your keyboard's voice typing. Dictation inserts
 text at the cursor or replaces your selection; review the draft and press Send
 when ready. You can dictate into a message that already contains text.
 
 On macOS, enable Dictation in System Settings → Keyboard. Stop using the system
 Dictation controls. On iOS, finish with the checkmark or cancel the recording;
 on-device transcription requires a supported device with iOS 26 or later.
-Android opens the installed speech-recognition app's dialog; finish or cancel
-there. Language support, offline availability, and audio processing on Android
-depend on that app.
 
 ## Attach files
 
