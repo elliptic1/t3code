@@ -572,14 +572,37 @@ function codexMcpToolOutput(
 const MCP_APP_CAPTURE_TIMEOUT = "20 seconds";
 // Session setup and turn start requests answer promptly; silence this long means a wedged app-server.
 const CODEX_APP_SERVER_REQUEST_DEADLINE = "2 minutes";
+const CODEX_APP_SERVER_PROBE_TIMEOUT = "10 seconds";
 
 class CodexAppServerUnresponsiveError extends Schema.TaggedError<CodexAppServerUnresponsiveError>()(
   "CodexAppServerUnresponsiveError",
-  { method: Schema.String },
+  {
+    method: Schema.String,
+    // Present when the app-server still answered a probe, so only this request stalled.
+    remoteMcpServers: Schema.optional(Schema.Array(Schema.String)),
+  },
 ) {
   override get message() {
-    return `Codex app-server did not answer ${this.method} within ${CODEX_APP_SERVER_REQUEST_DEADLINE}.`;
+    if (this.remoteMcpServers === undefined) {
+      return `Codex app-server did not answer ${this.method} within ${CODEX_APP_SERVER_REQUEST_DEADLINE}.`;
+    }
+    const stalled = `Codex did not answer ${this.method} within ${CODEX_APP_SERVER_REQUEST_DEADLINE}, but is still running.`;
+    return this.remoteMcpServers.length === 0
+      ? stalled
+      : `${stalled} An MCP server is likely stuck signing in (${this.remoteMcpServers.join(", ")}); a locked system keyring causes this.`;
   }
+}
+
+function codexRemoteMcpServerNames(mcpServers: unknown): ReadonlyArray<string> {
+  if (mcpServers === null || typeof mcpServers !== "object") return [];
+  return Object.entries(mcpServers)
+    .filter(
+      ([, server]) =>
+        server !== null &&
+        typeof server === "object" &&
+        typeof Reflect.get(server, "url") === "string",
+    )
+    .map(([name]) => name);
 }
 
 class CodexAppServerRetiredError extends Schema.TaggedError<CodexAppServerRetiredError>()(
@@ -2209,17 +2232,39 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           retired ? Effect.fail(new CodexAppServerRetiredError()) : Effect.void,
         );
         yield* client.awaitTermination.pipe(Effect.catch(retireAppServer), Effect.forkScoped);
+        // Thread setup can stall alone, e.g. on MCP OAuth behind a locked keyring, while the
+        // shared app-server keeps serving other threads. Answering this probe spares them.
+        const probeAppServer = client.request("config/read", { includeLayers: false }).pipe(
+          Effect.map((response) => codexRemoteMcpServerNames(response.config.mcp_servers)),
+          Effect.timeoutOption(CODEX_APP_SERVER_PROBE_TIMEOUT),
+          Effect.orElseSucceed(() => Option.none<ReadonlyArray<string>>()),
+        );
         // The outcome of an unanswered request is unknown, so it fails rather than retries.
+        // A late turn/start answer would run a turn nobody owns, so that one always retires.
         const withAppServerDeadline =
           (method: string) =>
           <A, E, R>(effect: Effect.Effect<A, E, R>) =>
             effect.pipe(
               Effect.timeoutOrElse({
                 duration: CODEX_APP_SERVER_REQUEST_DEADLINE,
-                orElse: () => {
-                  const error = new CodexAppServerUnresponsiveError({ method });
-                  return retireAppServer(error).pipe(Effect.andThen(Effect.fail(error)));
-                },
+                orElse: () =>
+                  (method === "turn/start"
+                    ? Effect.succeed(Option.none<ReadonlyArray<string>>())
+                    : probeAppServer
+                  ).pipe(
+                    Effect.flatMap((remoteMcpServers) => {
+                      if (Option.isSome(remoteMcpServers)) {
+                        return Effect.fail(
+                          new CodexAppServerUnresponsiveError({
+                            method,
+                            remoteMcpServers: remoteMcpServers.value,
+                          }),
+                        );
+                      }
+                      const error = new CodexAppServerUnresponsiveError({ method });
+                      return retireAppServer(error).pipe(Effect.andThen(Effect.fail(error)));
+                    }),
+                  ),
               }),
             );
         // Read per thread: a workspace's project config can add its own servers.

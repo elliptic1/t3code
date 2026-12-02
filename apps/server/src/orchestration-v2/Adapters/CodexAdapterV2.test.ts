@@ -1617,6 +1617,85 @@ describe("CodexAdapterV2 session initialize", () => {
     ),
   );
 
+  it.effect("keeps a shared app-server that still answers when one thread/start stalls", () =>
+    Effect.gen(function* () {
+      const written = yield* Deferred.make<void>();
+      const session = yield* openReplaySession(
+        makeCodexReplayTranscript({
+          scenario: "thread-start-stalled",
+          entries: [
+            ...replayPreamble("thread-start-stalled").slice(0, 4),
+            requestWritten,
+            {
+              type: "expect_outbound",
+              label: "config/read",
+              frame: { id: 3, method: "config/read", params: { includeLayers: false } },
+            },
+            {
+              type: "emit_inbound",
+              label: "config/read",
+              frame: {
+                id: 3,
+                result: {
+                  config: {
+                    mcp_servers: {
+                      cloudflare: { url: "https://mcp.cloudflare.com/mcp" },
+                      local: { command: "local-mcp" },
+                    },
+                  },
+                  origins: {},
+                },
+              },
+            },
+          ],
+        }),
+        awaitRequestWritten(written),
+      );
+      const events = yield* session.runtime.events.pipe(
+        Stream.runDrain,
+        Effect.exit,
+        Effect.timeoutOption(UNANSWERED_REQUEST_BUDGET),
+        Effect.forkChild({ startImmediately: true }),
+      );
+      const ensured = yield* session
+        .ensureThread("thread-start-stalled")
+        .pipe(
+          Effect.exit,
+          Effect.timeoutOption(UNANSWERED_REQUEST_BUDGET),
+          Effect.forkChild({ startImmediately: true }),
+        );
+      yield* Deferred.await(written);
+      yield* TestClock.adjust(UNANSWERED_REQUEST_BUDGET);
+
+      const settled = yield* Fiber.join(ensured);
+      assert.isTrue(Option.isSome(settled) && failedOnDeadline(settled.value));
+      if (Option.isSome(settled) && Exit.isFailure(settled.value)) {
+        let error: unknown = Cause.squash(settled.value.cause);
+        while (
+          !Predicate.isTagged(error, "CodexAppServerUnresponsiveError") &&
+          Predicate.hasProperty(error, "cause")
+        ) {
+          error = error.cause;
+        }
+        assert.include(error instanceof Error ? error.message : "", "(cloudflare)");
+      }
+      assert.isTrue(
+        Option.isNone(yield* Fiber.join(events)),
+        "a stalled thread/start retired an app-server that still answered",
+      );
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   const turnPreamble = codexReplayPreamble({
     nativeThreadId: "turn-start-unanswered",
     nativeTurnId: "turn-unanswered",
