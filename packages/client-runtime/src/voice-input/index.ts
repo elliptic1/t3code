@@ -6,7 +6,6 @@ export {
   MICROPHONE_PERMISSION_ERROR,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,
-  type SystemVoiceDictation,
   type VoiceInputControllerDependencies,
   type VoiceInputErrorCode,
   type VoiceInputPhase,

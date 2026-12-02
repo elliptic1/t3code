@@ -9,7 +9,6 @@ import { Effect } from "effect";
 import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
 import { makeMutable } from "react-native-reanimated";
 
-import { getSystemVoiceDictation } from "../../native/systemVoiceDictation";
 import {
   type MicrophoneEntry,
   microphoneOrder,
@@ -121,7 +120,6 @@ export const voiceInputAtom = Atom.make((get) => {
   });
   const session: VoiceInputSession = new VoiceInputSession({
     recorder,
-    getSystemDictation: getSystemVoiceDictation,
     getTranscriber: () => {
       const route = registry.get(voiceRouteAtom);
       if (route) return route.transcriber;
@@ -181,10 +179,7 @@ export function useGlobalVoiceInput() {
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   return {
     ...snapshot,
-    isAvailable:
-      getSystemVoiceDictation() !== null ||
-      isTranscriberAvailable ||
-      getNativeShowcaseScene() !== null,
+    isAvailable: isTranscriberAvailable || getNativeShowcaseScene() !== null,
     audioLevels,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session,

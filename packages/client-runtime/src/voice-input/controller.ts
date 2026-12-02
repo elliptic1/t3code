@@ -90,14 +90,7 @@ export interface VoiceRecorder {
   stop(): Promise<void>;
 }
 
-/** A platform-owned speech dialog handles capture, permissions, and cancellation. */
-export type SystemVoiceDictation = {
-  readonly locale: string;
-  readonly recognize: (signal: AbortSignal) => Promise<string | null>;
-};
-
 export type VoiceInputControllerDependencies = {
-  readonly getSystemDictation?: () => SystemVoiceDictation | null;
   readonly recorder: VoiceRecorder;
   readonly getTranscriber: () => VoiceTranscriber | null;
   readonly requestPermission: () => Promise<{
@@ -386,28 +379,6 @@ export class VoiceInputController {
         await this.finishRecording(true, this.recordingUri);
         return;
       }
-      const systemDictation = this.dependencies.getSystemDictation?.();
-      if (systemDictation) {
-        // Android's recognizer Activity owns the microphone. Do not start Expo's
-        // recorder or cancel when that Activity backgrounds the React Native host.
-        this.setState({ phase: "transcribing", error: null, errorAction: null });
-        try {
-          const transcript = await systemDictation.recognize(abortController.signal);
-          if (this.isCurrent(operationToken)) {
-            if (transcript === null) this.setState(IDLE_STATE);
-            else this.commitTranscript(initiatingDraft, transcript, systemDictation.locale);
-          }
-        } catch {
-          if (this.isCurrent(operationToken))
-            this.setError(mFallback(msg("Could not start system dictation.")), "retry");
-        } finally {
-          releaseVoiceInputSession(this.sessionToken);
-          this.sessionToken = null;
-          this.transcriptionAbortController = null;
-        }
-        return;
-      }
-
       const transcriber = this.dependencies.getTranscriber();
       if (!transcriber) {
         this.setError(this.text(msg("Voice transcription is not available.")), null, "unavailable");
@@ -726,33 +697,6 @@ export class VoiceInputController {
     } finally {
       this.finishing = false;
       await this.releaseResources();
-    }
-  }
-
-  private commitTranscript(
-    capturedDraft: VoiceDraftSnapshot,
-    transcript: string,
-    locale: string,
-  ): void {
-    const current = this.dependencies.readDraft();
-    const result = resolveTranscriptCommit(
-      capturedDraft,
-      current?.text === capturedDraft.text ? current : null,
-      transcript,
-      locale,
-    );
-    if (result.kind === "stale") {
-      this.setError(
-        mFallback(
-          msg("The draft changed while voice input was running. The transcript was not added."),
-        ),
-        "retry",
-      );
-    } else if (result.kind === "empty") {
-      this.setError(mFallback(msg("No speech was detected.")), "retry");
-    } else {
-      this.dependencies.commitDraft(result.text, result.selection);
-      this.setState(IDLE_STATE);
     }
   }
 
