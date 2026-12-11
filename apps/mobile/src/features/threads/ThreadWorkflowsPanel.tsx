@@ -10,7 +10,7 @@ import {
   workflowControls,
   type EnvironmentId,
   type ThreadId,
-  type WorkflowSummary,
+  type ForkWorkflowSummary,
   type WorkflowControlInput,
 } from "@t3tools/contracts";
 import {
@@ -27,7 +27,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 
 export function ThreadWorkflowsPanel(props: { environmentId: EnvironmentId; threadId: ThreadId }) {
   const query = useEnvironmentQuery(
-    serverEnvironment.workflowsLive({
+    serverEnvironment.forkWorkflowsLive({
       environmentId: props.environmentId,
       input: { threadId: props.threadId },
     }),
@@ -62,7 +62,7 @@ export function ThreadWorkflowsPanel(props: { environmentId: EnvironmentId; thre
       setError(String(squashAtomCommandFailure(result)));
     else if (result._tag === "Success") setShowDraft(false);
   }
-  async function act(workflow: WorkflowSummary, action: WorkflowControlInput["action"]) {
+  async function act(workflow: ForkWorkflowSummary, action: WorkflowControlInput["action"]) {
     if (busy || !canControl) return;
     setBusy(true);
     setError(null);
@@ -189,11 +189,11 @@ export function ThreadWorkflowsPanel(props: { environmentId: EnvironmentId; thre
   );
 }
 
-function WorkflowHistory(props: { environmentId: EnvironmentId; workflow: WorkflowSummary }) {
+function WorkflowHistory(props: { environmentId: EnvironmentId; workflow: ForkWorkflowSummary }) {
   const [open, setOpen] = useState(false);
   const query = useEnvironmentQuery(
     open
-      ? serverEnvironment.workflowDetails({
+      ? serverEnvironment.forkWorkflowDetails({
           environmentId: props.environmentId,
           input: {
             id: props.workflow.id,

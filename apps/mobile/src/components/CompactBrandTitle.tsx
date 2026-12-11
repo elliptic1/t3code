@@ -34,14 +34,15 @@ export function CompactBrandTitle(
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
   const [fullWidth, setFullWidth] = useState<number | null>(null);
   const showStage =
-    !props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth;
+    stageLabel !== null &&
+    (!props.fit || availableWidth === null || fullWidth === null || fullWidth <= availableWidth);
 
   const title = (
     <View
       aria-level={1}
       accessibilityLabel={
         props.accessibilityLabel ??
-        (buildLabel ? gt("T3 Code, Threads, {buildLabel}", { buildLabel }) : gt("T3 Code, Threads"))
+        (buildLabel ? gt`T3 Code, Threads, ${{ buildLabel }}` : gt`T3 Code, Threads`)
       }
       accessible
       role="heading"
@@ -101,7 +102,11 @@ export function CompactBrandTitle(
   return props.fit ? (
     <View
       className="min-w-0 flex-1 flex-row items-center"
-      onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
+      onLayout={
+        stageLabel !== null
+          ? (event) => setAvailableWidth(event.nativeEvent.layout.width)
+          : undefined
+      }
     >
       {title}
     </View>

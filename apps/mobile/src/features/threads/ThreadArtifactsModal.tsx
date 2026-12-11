@@ -145,9 +145,7 @@ function ArtifactFiles(props: {
           onProgress: ({ bytesSent, totalBytes }) =>
             setStatus(
               resolveCopy(
-                msg("Uploading… {value1}%", {
-                  value1: totalBytes > 0 ? Math.floor((bytesSent / totalBytes) * 100) : 0,
-                }),
+                msg`Uploading… ${{ value1: totalBytes > 0 ? Math.floor((bytesSent / totalBytes) * 100) : 0 }}%`,
               ),
             ),
         });
@@ -177,7 +175,7 @@ function ArtifactFiles(props: {
   function confirmDelete(artifact: ThreadArtifact) {
     Alert.alert(
       resolveCopy(msg("Delete artifact?")),
-      resolveCopy(msg("Remove {name} from the server?", { name: artifact.name })),
+      resolveCopy(msg`Remove ${{ name: artifact.name }} from the server?`),
       [
         { text: resolveCopy(msg("Keep file")), style: "cancel" },
         {

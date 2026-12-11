@@ -1,7 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { collectLimitAccounts, collectLimitPools } from "@t3tools/shared/usageLimits";
-import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
+import {
+  NAVIGATION_TAB_LABELS,
+  selectedNavigationTab,
+  visibleNavigationTabs,
+} from "./navigation-tab-order";
 import { requireNativeView } from "expo";
+import { msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import {
@@ -31,7 +36,11 @@ import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "./AndroidWorkspaceTabsProvider";
 import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
-import { FLOATING_TABS, floatingTabsMetrics } from "./floating-workspace-tabs";
+import {
+  FLOATING_TABS,
+  floatingTabsBarWidth,
+  floatingTabsMetrics,
+} from "./floating-workspace-tabs";
 
 // Matches RAIL_WIDTH in the native rail.
 export const ANDROID_WORKSPACE_RAIL_WIDTH = 72;
@@ -40,6 +49,9 @@ interface NativeNavigationProps extends ViewProps {
   readonly rail: boolean;
   readonly floating: boolean;
   readonly tabs: readonly string[];
+  readonly tabTitles: Readonly<Record<string, string>>;
+  readonly expandedTabTitles: Readonly<Record<string, string>>;
+  readonly newThreadTitle: string;
   readonly selectedTab: AndroidWorkspaceNavigationTab;
   readonly dark: boolean;
   readonly textScale: number;
@@ -60,6 +72,12 @@ interface NativeNavigationProps extends ViewProps {
   readonly onNewThread: () => void;
   readonly onOverlayChange: (event: NativeSyntheticEvent<{ readonly overlay: boolean }>) => void;
 }
+
+const TAB_TITLES = {
+  ...NAVIGATION_TAB_LABELS,
+  threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
+  settings: msg("Settings"),
+};
 
 const NativeNavigation = requireNativeView<NativeNavigationProps>("T3WorkspaceNavigation");
 
@@ -91,6 +109,8 @@ export function AndroidWorkspaceNavigation(props: {
   readonly onOverlayChange?: (overlay: boolean) => void;
 }) {
   const workspace = useWorkspaceTabs()!;
+  const gt = useGT();
+  const m = useMessages();
   const order = useNavigationTabOrder();
   const hidden = useHiddenNavigationTabs();
   const root = useAndroidWorkspaceRoot();
@@ -106,7 +126,7 @@ export function AndroidWorkspaceNavigation(props: {
   const usageLines = useUsageTabLines();
   const rail = Boolean(props.rail);
   const floating = !rail && Boolean(props.floating);
-  const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings"];
+  const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
   const { containerColor, indicatorColor, selectedColor, unselectedColor } =
     androidWorkspaceNavigationColors(colors, rail, floating);
   const selectedTab = selectedNavigationTab(
@@ -117,9 +137,7 @@ export function AndroidWorkspaceNavigation(props: {
     rail ? 5 : 4,
   );
   // FloatingWorkspaceTabs starts the bar at the left inset, so a cutout narrows the room.
-  const barWidth =
-    (props.paneWidth ?? window.width) -
-    (Math.max(insets.left, FLOATING_TABS.edge) - FLOATING_TABS.edge);
+  const barWidth = floatingTabsBarWidth(props.paneWidth ?? window.width, insets.left);
   const metrics = floatingTabsMetrics(tabs.length, scale, fabSize, barWidth, props.fillWidth);
   if (!rail && keyboardVisible) return null;
 
@@ -139,6 +157,9 @@ export function AndroidWorkspaceNavigation(props: {
         rail={rail}
         floating={floating}
         tabs={tabs}
+        tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
+        expandedTabTitles={{ pullRequests: gt`Pull requests` }}
+        newThreadTitle={gt`New thread`}
         selectedTab={selectedTab}
         dark={themeAppearance === "dark"}
         textScale={scale}
@@ -161,7 +182,13 @@ export function AndroidWorkspaceNavigation(props: {
           // The provider renders inside the root stack's layout, so the container's root state is
           // that stack's current state.
           const rootState = rootNavigationRef.getRootState();
-          if (root && rootState) {
+          // Between list tabs over Home alone the reset changes nothing, but its new state object
+          // still re-renders every screen that reads focus.
+          const alreadyHome =
+            tab !== "settings" &&
+            rootState?.routes.length === 1 &&
+            rootState.routes[0]?.name === "Home";
+          if (root && rootState && !alreadyHome) {
             navigation.dispatch({
               ...CommonActions.reset(
                 androidWorkspaceTabNavigationState(rootState, tab, layout.usesSplitView),

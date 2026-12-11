@@ -36,9 +36,7 @@ export function ProviderLimitsStrip(props: { readonly onPress: () => void }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={resolveCopy(
-        msg("Usage left: {value1}", {
-          value1: summaries.map((s) => `${s.driver} ${s.remainingPercent}%`).join(", "),
-        }),
+        msg`Usage left: ${{ value1: summaries.map((s) => `${s.driver} ${s.remainingPercent}%`).join(", ") }}`,
       )}
       hitSlop={6}
       onPress={props.onPress}

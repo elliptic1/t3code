@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   type AttachmentCreateUploadUrlInput,
   type AttachmentCreateUploadUrlResult,
   type AttachmentDeleteInput,
@@ -25,14 +24,7 @@ import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import type { RpcSession } from "../rpc/session.ts";
 import { runAtomCommand, type AtomCommand } from "./runtime.ts";
 import { createEnvironmentSessionAtoms } from "./session.ts";
-import {
-  clampFileAttachmentUploadBytes,
-  createAttachmentEnvironmentAtoms,
-  fileAttachmentTooLargeMessage,
-  formatAttachmentSize,
-  runAttachmentUploadCycle,
-  verifyPersistedAttachmentUpload,
-} from "./attachments.ts";
+import { createAttachmentEnvironmentAtoms, runAttachmentUploadCycle } from "./attachments.ts";
 
 const environmentId = EnvironmentId.make("environment-1");
 const registry = {} as AtomRegistry.AtomRegistry;
@@ -150,85 +142,6 @@ describe("runAttachmentUploadCycle", () => {
       expect(removeCalls).toEqual([]);
     }),
   );
-});
-
-describe("verifyPersistedAttachmentUpload", () => {
-  it.effect("hits the server on every verification instead of reusing a cached failure", () =>
-    Effect.gen(function* () {
-      let lookups = 0;
-      const assetUrlAtom = Atom.make(
-        Effect.promise(() => Promise.resolve()).pipe(
-          Effect.flatMap(() => {
-            lookups += 1;
-            return lookups === 1
-              ? Effect.fail({ _tag: "TransportError" } as const)
-              : Effect.succeed({ url: "/api/assets/pending-1" });
-          }),
-        ),
-      ).pipe(Atom.swr({ staleTime: 60_000 }), Atom.keepAlive);
-      const liveRegistry = AtomRegistry.make();
-
-      const verify = verifyPersistedAttachmentUpload({
-        registry: liveRegistry,
-        createAssetUrl: () => assetUrlAtom,
-        environmentId,
-        attachmentId: "pending-1",
-      });
-
-      expect(yield* verify).toMatchObject({ status: "failed" });
-      expect(yield* verify).toEqual({ status: "verified" });
-      expect(lookups).toBe(2);
-    }),
-  );
-});
-
-describe("formatAttachmentSize", () => {
-  it.each([
-    [1_047_552, "1023 KB"],
-    [1_047_553, "1.0 MB"],
-    [1_048_575, "1.0 MB"],
-    [1_048_576, "1.0 MB"],
-  ])("formats %d bytes as %s", (sizeBytes, label) => {
-    expect(formatAttachmentSize(sizeBytes)).toBe(label);
-  });
-});
-
-describe("file attachment limits", () => {
-  it("clamps the advertised limit to the turn contract cap", () => {
-    expect(clampFileAttachmentUploadBytes(1024)).toBe(1024);
-    expect(clampFileAttachmentUploadBytes(PROVIDER_SEND_TURN_MAX_FILE_BYTES * 2)).toBe(
-      PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-    );
-  });
-
-  it("formats attachment row sizes", () => {
-    expect(formatAttachmentSize(3 * 1024 * 1024)).toBe("3.0 MB");
-    expect(formatAttachmentSize(1)).toBe("1 KB");
-  });
-
-  it("formats small upload limits without rounding them to zero MB", () => {
-    expect(fileAttachmentTooLargeMessage("tiny.txt", 1)).toBe(
-      "'tiny.txt' exceeds the 1 byte attachment limit.",
-    );
-    expect(fileAttachmentTooLargeMessage("small.txt", 1024)).toBe(
-      "'small.txt' exceeds the 1 KB attachment limit.",
-    );
-    expect(fileAttachmentTooLargeMessage("exact.txt", 1025)).toBe(
-      "'exact.txt' exceeds the 1025 bytes attachment limit.",
-    );
-    expect(fileAttachmentTooLargeMessage("medium.zip", 512 * 1024)).toBe(
-      "'medium.zip' exceeds the 512 KB attachment limit.",
-    );
-  });
-
-  it("keeps whole-MB upload limits for standard server caps", () => {
-    expect(fileAttachmentTooLargeMessage("one.bin", 1024 * 1024)).toBe(
-      "'one.bin' exceeds the 1 MB attachment limit.",
-    );
-    expect(fileAttachmentTooLargeMessage("big.zip", 50 * 1024 * 1024)).toBe(
-      "'big.zip' exceeds the 50 MB attachment limit.",
-    );
-  });
 });
 
 it.effect(

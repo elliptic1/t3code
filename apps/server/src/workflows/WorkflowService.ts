@@ -3,7 +3,7 @@ import {
   MessageId,
   RunId,
   Workflow,
-  WorkflowSummary,
+  ForkWorkflowSummary,
   WorkflowError,
   type ThreadId,
   type WorkflowId,
@@ -64,9 +64,9 @@ const encodeWorkflow = Schema.encodeSync(Schema.fromJsonString(Workflow));
 const encodeCreate = Schema.encodeSync(Schema.fromJsonString(WorkflowCreateInput));
 const encodeControl = Schema.encodeSync(Schema.fromJsonString(WorkflowControlInput));
 const decode = Schema.decodeUnknownEffect(Schema.fromJsonString(Workflow));
-const decodeSummary = Schema.decodeUnknownEffect(Schema.fromJsonString(WorkflowSummary));
-const encodeSummary = Schema.encodeSync(Schema.fromJsonString(WorkflowSummary));
-const summarize = (workflow: Workflow): WorkflowSummary => ({
+const decodeSummary = Schema.decodeUnknownEffect(Schema.fromJsonString(ForkWorkflowSummary));
+const encodeSummary = Schema.encodeSync(Schema.fromJsonString(ForkWorkflowSummary));
+const summarize = (workflow: Workflow): ForkWorkflowSummary => ({
   id: workflow.id,
   threadId: workflow.threadId,
   title: workflow.title,

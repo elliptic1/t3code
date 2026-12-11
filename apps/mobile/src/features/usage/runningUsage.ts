@@ -147,12 +147,7 @@ export function runningUsageNotification(
         reading,
         estimate,
         text: resolveCopy(
-          msg("{label}: {value2}% left{rate} · {detail}", {
-            label: reading.label,
-            value2: Math.round(reading.remainingPercent),
-            rate,
-            detail,
-          }),
+          msg`${{ label: reading.label }}: ${{ value2: Math.round(reading.remainingPercent) }}% left${{ rate }} · ${{ detail }}`,
         ),
         summary: `${rate ? `${rate.slice(3)} · ` : ""}${detail} · ${reading.label}`,
       };

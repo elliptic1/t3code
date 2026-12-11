@@ -54,7 +54,8 @@ export function AppBar(barProps: AppBarProps) {
 function SearchableAppBar(props: AppBarProps & { readonly search: AppBarSearch }) {
   const { search } = props;
   const [searchOpen, setSearchOpen] = useState(false);
-  const inputRef = useRef<TextInputInstance>(null);
+  const localInputRef = useRef<TextInputInstance>(null);
+  const inputRef = search.inputRef ?? localInputRef;
   const inline = search.mode === "inline";
   const controlled = search.active !== undefined;
   const searching =
@@ -107,7 +108,7 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
       <SearchField
         inputRef={searchState.inputRef}
         accessibilityLabel={searchLabel}
-        clearAccessibilityLabel={search.clearAccessibilityLabel ?? gt("Clear search")}
+        clearAccessibilityLabel={search.clearAccessibilityLabel ?? gt`Clear search`}
         placeholder={
           search.compactToolbar
             ? (search.compactPlaceholder ?? search.placeholder)
@@ -115,6 +116,8 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
         }
         value={search.value}
         onChangeText={search.onChangeText}
+        onSubmit={search.onSubmit}
+        onClear={search.onClear}
         autoFocus={!inline}
       />
     ) : null;
@@ -194,7 +197,7 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
         props.onTitlePress ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={resolveCopy(msg("Rename thread: {title}", { title: props.title }))}
+            accessibilityLabel={resolveCopy(msg`Rename thread: ${{ title: props.title }}`)}
             accessibilityHint={resolveCopy(msg("Edit the thread title"))}
             onPress={props.onTitlePress}
             hitSlop={6}
@@ -213,11 +216,12 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
         )
       }
       subtitle={props.subtitle}
+      subtitleAccent={props.subtitleAccent}
       onBack={props.onClose ? undefined : props.onBack}
       leading={
         (props.onClose ? (
           <AndroidHeaderIconButton
-            accessibilityLabel={props.closeAccessibilityLabel ?? gt("Close")}
+            accessibilityLabel={props.closeAccessibilityLabel ?? gt`Close`}
             icon="xmark"
             onPress={props.onClose}
           />
@@ -254,7 +258,7 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
             {confirmButton}
             {closeInspector ? (
               <AndroidHeaderIconButton
-                accessibilityLabel={gt("Close inspector")}
+                accessibilityLabel={gt`Close inspector`}
                 icon="xmark"
                 onPress={closeInspector}
               />
@@ -290,25 +294,33 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
             {inline ? (
               props.onClose ? (
                 <ScreenHeaderButton
-                  accessibilityLabel={props.closeAccessibilityLabel ?? gt("Close")}
+                  accessibilityLabel={props.closeAccessibilityLabel ?? gt`Close`}
                   icon="xmark"
                   onPress={props.onClose}
                 />
               ) : props.onBack ? (
                 <ScreenHeaderButton
-                  accessibilityLabel={gt("Navigate up")}
+                  accessibilityLabel={gt`Navigate up`}
                   icon="arrow.left"
                   onPress={props.onBack}
                 />
               ) : null
             ) : (
               <ScreenHeaderButton
-                accessibilityLabel={search.closeAccessibilityLabel ?? gt("Close search")}
+                accessibilityLabel={search.closeAccessibilityLabel ?? gt`Close search`}
                 icon="arrow.left"
                 onPress={closeSearch}
               />
             )}
             {searchField}
+            {inBottomSheet && props.refresh ? (
+              <ScreenHeaderButton
+                accessibilityLabel={props.refresh.accessibilityLabel}
+                disabled={props.refresh.disabled}
+                icon="arrow.clockwise"
+                onPress={props.refresh.onPress}
+              />
+            ) : null}
             {inline ? menuView : null}
             {inline ? confirmButton : null}
           </View>
