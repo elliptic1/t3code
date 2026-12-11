@@ -39,7 +39,18 @@ index 785118a..2d596cf 100644
      horizontal,
      itemKey,
      ref
-@@ -8288,7 +8293,10 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -7486,6 +7491,10 @@ function handleLayout(ctx, layoutParam, setCanRender) {
+     if (state) {
+       const crossAxisPadding = state.props.horizontal ? (state.props.stylePaddingTop || 0) + (state.props.stylePaddingBottom || 0) : (state.props.stylePaddingLeft || 0) + (state.props.stylePaddingRight || 0);
+       state.needsOtherAxisSize = otherAxisSize - crossAxisPadding < 10;
++      const otherAxisFloor = peek$(ctx, "otherAxisSize");
++      if (!state.needsOtherAxisSize && otherAxisFloor && otherAxisSize < otherAxisFloor - 1) {
++        set$(ctx, "otherAxisSize", 0);
++      }
+     }
+     if (IS_DEV && measuredLength === 0) {
+       warnDevOnce(
+@@ -8288,7 +8297,10 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        contentLength: getContentSize(ctx),
        data: state.props.data,
        dataKey: state.props.dataKey,
@@ -92,7 +103,18 @@ index 8aae009..42a16e1 100644
      horizontal,
      itemKey,
      ref
-@@ -8267,7 +8272,10 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -7465,6 +7470,10 @@ function handleLayout(ctx, layoutParam, setCanRender) {
+     if (state) {
+       const crossAxisPadding = state.props.horizontal ? (state.props.stylePaddingTop || 0) + (state.props.stylePaddingBottom || 0) : (state.props.stylePaddingLeft || 0) + (state.props.stylePaddingRight || 0);
+       state.needsOtherAxisSize = otherAxisSize - crossAxisPadding < 10;
++      const otherAxisFloor = peek$(ctx, "otherAxisSize");
++      if (!state.needsOtherAxisSize && otherAxisFloor && otherAxisSize < otherAxisFloor - 1) {
++        set$(ctx, "otherAxisSize", 0);
++      }
+     }
+     if (IS_DEV && measuredLength === 0) {
+       warnDevOnce(
+@@ -8267,7 +8276,10 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        contentLength: getContentSize(ctx),
        data: state.props.data,
        dataKey: state.props.dataKey,

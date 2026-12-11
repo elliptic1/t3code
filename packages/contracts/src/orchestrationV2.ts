@@ -739,9 +739,10 @@ export const isDelegatedAppThread = (
   thread.lineage.relationshipToParent === "subagent" || thread.delegatedFrom != null;
 
 /** Provider-native children cannot receive messages; T3 delegate_task children can. */
-export function isProviderNativeSubagentThread(
-  thread: Pick<OrchestrationV2AppThread, "lineage" | "creationSource">,
-): boolean {
+export function isProviderNativeSubagentThread(thread: {
+  readonly lineage: Pick<OrchestrationV2AppThreadLineage, "relationshipToParent">;
+  readonly creationSource: OrchestrationV2AppThread["creationSource"];
+}): boolean {
   return thread.lineage.relationshipToParent === "subagent" && thread.creationSource === "provider";
 }
 
@@ -1586,6 +1587,25 @@ export const OrchestrationV2RuntimeRequest = Schema.Struct({
 });
 export type OrchestrationV2RuntimeRequest = typeof OrchestrationV2RuntimeRequest.Type;
 
+/** Live questions a running provider turn waits on. A message steered into that turn never reaches them. */
+export function liveQuestionRequestIds(projection: {
+  readonly runtimeRequests: ReadonlyArray<OrchestrationV2RuntimeRequest>;
+  readonly providerTurns: ReadonlyArray<Pick<OrchestrationV2ProviderTurn, "id" | "status">>;
+}): Array<RuntimeRequestId> {
+  const running = new Set(
+    projection.providerTurns.flatMap((turn) => (turn.status === "running" ? [turn.id] : [])),
+  );
+  return projection.runtimeRequests.flatMap((request) =>
+    request.status === "pending" &&
+    request.kind === "user_input" &&
+    request.responseCapability.type === "live" &&
+    request.providerTurnId !== null &&
+    running.has(request.providerTurnId)
+      ? [request.id]
+      : [],
+  );
+}
+
 const SubagentNotificationSource = Schema.Struct({
   kind: Schema.Literal("subagent"),
   childThreadId: Schema.optional(ThreadId),
@@ -2110,6 +2130,13 @@ const OrchestrationV2HandoffRequestFields = {
   handoffStatus: OrchestrationV2HandoffRequestStatus,
   acceptedEnvironmentId: Schema.optional(EnvironmentId),
   acceptedLabel: Schema.optional(Schema.String),
+  /** The move accepting started, so its failure reaches this card. */
+  acceptedHandoffId: Schema.optional(TrimmedNonEmptyString),
+  /**
+   * Why the accepted move failed. The status stays `accepted`, the user's answer: a new
+   * status value would be rejected by clients that predate it.
+   */
+  failure: Schema.optional(Schema.String),
 } as const;
 
 /**
@@ -2412,6 +2439,9 @@ const OrchestrationV2EventBase = Schema.Struct({
   driver: Schema.optional(ProviderDriverKind),
   providerInstanceId: Schema.optional(ProviderInstanceId),
   rawEventId: Schema.optional(RawEventId),
+  // Ends runtime state no work is driving (restart recovery, Stop on something stale): the
+  // records change, the thread's activity time does not.
+  cleanup: Schema.optional(Schema.Literal(true)),
   occurredAt: Schema.DateTimeUtc,
 });
 
@@ -2741,6 +2771,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   title: Schema.optionalKey(OrchestrationV2ThreadShell.fields.title),
   providerInstanceId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.providerInstanceId),
   modelSelection: Schema.optionalKey(OrchestrationV2ThreadShell.fields.modelSelection),
+  modelFallback: OrchestrationV2ThreadShell.fields.modelFallback,
   runtimeMode: Schema.optionalKey(OrchestrationV2ThreadShell.fields.runtimeMode),
   interactionMode: Schema.optionalKey(OrchestrationV2ThreadShell.fields.interactionMode),
   branch: Schema.optionalKey(OrchestrationV2ThreadShell.fields.branch),
@@ -2757,6 +2788,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   historyOrigin: OrchestrationV2ThreadShell.fields.historyOrigin,
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
+  launchedByThreadId: OrchestrationV2ThreadShell.fields.launchedByThreadId,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
   handoff: OrchestrationV2ThreadShell.fields.handoff,
   latestRunId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.latestRunId),
@@ -4168,6 +4200,9 @@ export const OrchestrationV2Command = Schema.Union([
     feedback: Schema.optional(Schema.String),
     answers: Schema.optional(ProviderUserInputAnswers),
     attachmentsByQuestionId: Schema.optional(UserInputAttachments),
+    /** Who answered, stamped by the server. Absent when the responder is unknown. */
+    createdBy: Schema.optional(OrchestrationV2Actor),
+    creationSource: Schema.optional(OrchestrationV2CreationSource),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.user-input.dismiss"),
@@ -4878,7 +4913,7 @@ export const OrchestrationV2OlderSettledThreadsPage = withCompactShellWire(
 export type OrchestrationV2OlderSettledThreadsPage =
   typeof OrchestrationV2OlderSettledThreadsPage.Type;
 
-/** Active and archived threads on a worktree path, including subagent children a shell may leave out. */
+/** Active and archived threads on a worktree path or in a folder inside it, including subagent children a shell may leave out. */
 export const OrchestrationV2WorktreeThreadIds = Schema.Struct({
   threadIds: Schema.Array(ThreadId),
 });
@@ -5333,7 +5368,21 @@ export const OrchestrationV2SearchThreadInput = Schema.Struct({
   index: Schema.optionalKey(NonNegativeInt),
   offset: Schema.optionalKey(Schema.Int),
   start: Schema.optionalKey(
-    Schema.Struct({ entryId: TrimmedNonEmptyString, occurrence: NonNegativeInt }),
+    Schema.Struct({
+      entryId: TrimmedNonEmptyString,
+      occurrence: NonNegativeInt,
+      /**
+       * The text around the hit to start at, as a message search snippet shows
+       * it. Find starts at the entry's hit that reads most like it instead of
+       * at `occurrence`, which older servers still use.
+       */
+      near: Schema.optionalKey(
+        Schema.Struct({
+          before: Schema.String.check(Schema.isMaxLength(256)),
+          after: Schema.String.check(Schema.isMaxLength(256)),
+        }),
+      ),
+    }),
   ),
 });
 export type OrchestrationV2SearchThreadInput = typeof OrchestrationV2SearchThreadInput.Type;

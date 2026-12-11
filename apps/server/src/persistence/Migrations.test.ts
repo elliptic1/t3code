@@ -145,7 +145,7 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
-  it.effect("moves an upstream ledger through 133 onto fork ids", () =>
+  it.effect("moves an upstream ledger through 135 onto fork ids", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
@@ -158,11 +158,11 @@ describe("runMigrations", () => {
       }
       assert.deepStrictEqual(
         yield* sql`SELECT migration_id, name FROM effect_sql_migrations
-          WHERE migration_id IN (108, 110, 133) ORDER BY migration_id`,
+          WHERE migration_id IN (108, 110, 135) ORDER BY migration_id`,
         [
           { migration_id: 108, name: "AgentFeedback" },
           { migration_id: 110, name: "Workflows" },
-          { migration_id: 133, name: "StripStoredToolOutputImageBytes" },
+          { migration_id: 135, name: "ScheduledTaskGateScript" },
         ],
       );
 
