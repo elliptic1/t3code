@@ -12,7 +12,7 @@
 # Usage: scripts/fork-update.sh [--rebuild]
 # --rebuild builds and installs even when there is nothing new to merge.
 #
-# Exit status: 0 done (or already up to date), 2 merge conflict or typecheck failure to fix in
+# Exit status: 0 done (or already up to date), 2 merge conflict or check failure to fix in
 # the update worktree, 4 the branch could not be fast-forwarded, anything else a failed step.
 # A failed push is reported but does not stop the install.
 set -euo pipefail
@@ -180,8 +180,9 @@ else
 fi
 
 vp i
-if ! vp run typecheck; then
-  echo "Typecheck failed after the merge. Fix it in $worktree, commit, and rerun." >&2
+# Upstream type checks in the lint pass: `check` runs format, lint, types and Effect diagnostics.
+if ! vp run check; then
+  echo "Check (format, lint, types) failed after the merge. Fix it in $worktree, commit, and rerun." >&2
   exit 2
 fi
 

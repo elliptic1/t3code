@@ -6,7 +6,7 @@ import {
   WorkflowId,
   workflowControls,
   type Workflow,
-} from "./workflow.ts";
+} from "./forkWorkflow.ts";
 import { RunId, ThreadId } from "./baseSchemas.ts";
 
 const isCreate = Schema.is(WorkflowCreateInput);

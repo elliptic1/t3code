@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test predating the mock ban; only the RPC boundary is replaced.
 import { DEFAULT_SERVER_SETTINGS, EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import * as Layer from "effect/Layer";

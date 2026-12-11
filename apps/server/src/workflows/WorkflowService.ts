@@ -501,7 +501,7 @@ const make = Effect.gen(function* () {
         );
       }).pipe(
         Effect.catchTags({
-          // @effect-diagnostics-next-line effectFnOpportunity:off
+          // oxlint-disable-next-line effecttsgo/effect-fn-opportunity -- per-row handler inside an already traced drain pass
           WorkflowError: (error) =>
             Effect.gen(function* () {
               // One inaccessible thread must not prevent unrelated workflows from progressing.
@@ -540,7 +540,7 @@ const make = Effect.gen(function* () {
   yield* scheduler.register("workflows", drain());
   return WorkflowService.of({
     list,
-    // @effect-diagnostics-next-line effectFnOpportunity:off
+    // oxlint-disable-next-line effecttsgo/effect-fn-opportunity -- thin projection of load, which carries the span
     get: (id, threadId) => load(id, threadId).pipe(Effect.map(({ workflow }) => ({ workflow }))),
     create,
     control,

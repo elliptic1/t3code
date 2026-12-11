@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test predating the mock ban; isolates the button from settings and modifier-key state.
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 

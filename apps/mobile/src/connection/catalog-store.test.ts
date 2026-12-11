@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test that predates the rule; stubs native modules with no in-memory equivalent.
 import { vi } from "vite-plus/test";
 vi.mock("expo-secure-store", () => ({}));
 import { describe, expect, it } from "@effect/vitest";

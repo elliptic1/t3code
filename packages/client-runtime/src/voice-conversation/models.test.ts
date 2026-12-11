@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test predating the mock ban; only the RPC boundary is replaced.
 import {
   DEFAULT_SERVER_SETTINGS,
   type ModelSelection,

@@ -403,7 +403,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
   };
   const offerUndo = (
     thread: EnvironmentThreadShell,
-    action: "Snoozed" | "Unpinned",
+    action: "Settled" | "Snoozed" | "Unpinned",
     claim: ReturnType<typeof ThreadUndo.begin>,
     plan: ThreadUndo.ThreadUndoPlan,
     sequence: number,

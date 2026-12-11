@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test that predates the rule; stubs native modules with no in-memory equivalent.
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
@@ -40,9 +41,9 @@ describe("useComposerAttachmentActions", () => {
       expect.objectContaining({ source: "camera" }),
     );
 
-    await onPickDraftMedia();
+    await onPickDraftMedia("library");
     expect(mocks.pickComposerMedia).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ source: expect.anything() }),
+      expect.objectContaining({ source: "library" }),
     );
   });
 });

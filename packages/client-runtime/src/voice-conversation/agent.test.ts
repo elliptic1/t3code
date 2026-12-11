@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - The fake agent answers after a delay, like a real turn.
+// oxlint-disable effecttsgo/global-timers -- The fake agent answers after a delay, like a real turn.
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   startVoiceAgentConversation,

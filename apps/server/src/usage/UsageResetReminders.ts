@@ -181,7 +181,6 @@ const make = Effect.gen(function* () {
       if (currentLedger[identity] !== undefined) continue;
       const delivered = ntfyUrl
         ? yield* publishNtfyUsageResetReminder(ntfyUrl, reminder, now).pipe(
-            Effect.provide(FetchHttpClient.layer),
             Effect.timeout("15 seconds"),
             Effect.as(true),
           )
@@ -200,7 +199,11 @@ const make = Effect.gen(function* () {
       yield* fs.writeFileString(temporary, encodeLedger(currentLedger));
       yield* fs.rename(temporary, ledgerPath);
     }
-  }).pipe(lock.withPermits(1), Effect.ignoreCause({ log: true }));
+  }).pipe(
+    Effect.provide(FetchHttpClient.layer),
+    lock.withPermits(1),
+    Effect.ignoreCause({ log: true }),
+  );
   return UsageResetReminders.of({ sweep });
 });
 

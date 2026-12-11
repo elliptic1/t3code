@@ -46,10 +46,7 @@ export function useSourceUpdate(state: DesktopUpdateState | null) {
     try {
       const confirmed = await ensureLocalApi().dialogs.confirm(
         resolveCopy(
-          msg(
-            "Update from source?\n\nAn agent thread pulls the latest commits into {sourceDir}, rebuilds the app, and restarts it to install.",
-            { sourceDir },
-          ),
+          msg`Update from source?\n\nAn agent thread pulls the latest commits into ${{ sourceDir }}, rebuilds the app, and restarts it to install.`,
         ),
       );
       if (!confirmed) return;

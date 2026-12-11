@@ -17,6 +17,7 @@ export interface ComposerSendPresentation {
 const ACTION_LABEL: Record<ActiveTurnComposerAction, string | Msg> = {
   queue: msg({ context: "verb, sends the message after the current turn" })`Queue`,
   steer: msg({ context: "verb, sends the message into the running turn" })`Steer`,
+  parallel: msg`Start parallel agent`,
   restart: msg({ context: "verb, restarts the turn with the message" })`Restart`,
 };
 
@@ -24,11 +25,13 @@ export const FOLLOW_UP_ACTION_LABEL: Record<ActiveTurnComposerAction, string | M
   queue: msg({ context: "verb, send after the current turn" })`Queue`,
   steer: msg("Steer now"),
   restart: msg("Restart turn"),
+  parallel: msg("Start parallel agent"),
 };
 
 export const FOLLOW_UP_ACTION_SUBTITLE: Record<ActiveTurnComposerAction, string> = {
   queue: msg("Run after the current turn"),
   steer: msg("Interrupt what the agent is doing"),
+  parallel: msg("Run in a separate agent thread"),
   restart: msg("Start the turn over with this message"),
 };
 
@@ -37,7 +40,7 @@ export function resolveComposerSendPresentation(
     readonly editingQueuedMessage: boolean;
     readonly running: boolean;
     readonly canSteer: boolean;
-    readonly followUpBehavior: ActiveTurnComposerAction;
+    readonly followUpBehavior: Exclude<ActiveTurnComposerAction, "parallel">;
     /** The message waits before it is delivered: offline, or behind the thread's queue. */
     readonly deliveryDeferred: boolean;
   },
@@ -66,7 +69,7 @@ export function resolveComposerSendPresentation(
           alternate: null,
         };
   }
-  const action: ActiveTurnComposerAction = input.canSteer ? input.followUpBehavior : "queue";
+  const action = input.canSteer ? input.followUpBehavior : "queue";
   return {
     label: resolve(ACTION_LABEL[action]),
     icon: action === "steer" ? "arrow.turn.left.up" : "list.number",

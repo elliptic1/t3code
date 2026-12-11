@@ -1,5 +1,6 @@
 import { msg } from "gt-react";
-import { T } from "gt-react";
+import { T, useMessages } from "gt-react";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { m as resolveCopy } from "../../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -42,6 +43,8 @@ export function ThreadArtifactsPanel(props: { environmentId: EnvironmentId; thre
 
 function ArtifactFiles(props: { environmentId: EnvironmentId; threadId: ThreadId }) {
   const [scope, setScope] = useState<"thread" | "all">("thread");
+  const messages = useMessages();
+  const locale = useFormattingLocale();
   const query = useEnvironmentQuery(
     serverEnvironment.artifactsLive({
       environmentId: props.environmentId,
@@ -226,7 +229,7 @@ function ArtifactFiles(props: { environmentId: EnvironmentId; threadId: ThreadId
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              {formatAttachmentSize(artifact.sizeBytes)}
+              {formatAttachmentSize(artifact.sizeBytes, messages, locale)}
             </p>
             {editing?.id === artifact.id ? (
               <form

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { vi, afterEach } from "vite-plus/test";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
-  DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -12,7 +12,6 @@ import * as Effect from "effect/Effect";
 import { FetchHttpClient } from "effect/http";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import * as Settings from "../serverSettings.ts";
@@ -20,7 +19,7 @@ import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerConfig from "../config.ts";
-import { RELAY_URL_SECRET } from "../cloud/config.ts";
+import { RELAY_ENVIRONMENT_CREDENTIAL_SECRET, RELAY_URL_SECRET } from "../cloud/config.ts";
 import * as UsageResetReminders from "./UsageResetReminders.ts";
 
 const provider: ServerProvider = {
@@ -142,59 +141,57 @@ describe("usage reset reminders", () => {
           .mockResolvedValue(
             new Response('{"delivered":true}', { headers: { "content-type": "application/json" } }),
           );
-        let enabled = true;
-        const dependencies = Layer.mergeAll(
-          Layer.mock(Settings.ServerSettingsService, {
-            getSettings: Effect.sync(() => ({
-              ...DEFAULT_SERVER_SETTINGS,
-              usageResetRemindersEnabled: enabled,
-              usageResetReminderNtfyUrl: transport === "ntfy" ? "https://ntfy.test/topic" : "",
-            })),
+        const providers = Layer.effect(
+          ProviderRegistry.ProviderRegistry,
+          Effect.gen(function* () {
+            const empty = yield* ProviderRegistry.ProviderRegistry;
+            return ProviderRegistry.ProviderRegistry.of({
+              ...empty,
+              getProviders: Effect.succeed([withWindow({ usedPercent: 90 })]),
+              refreshInstance: () => Effect.succeed([withWindow({ usedPercent: 90 })]),
+            });
           }),
-          Layer.mock(ProviderRegistry.ProviderRegistry, {
-            getProviders: Effect.succeed([withWindow({ usedPercent: 90 })]),
-            refreshInstance: () => Effect.succeed([withWindow({ usedPercent: 90 })]),
-          }),
-          Layer.mock(ServerSecretStore.ServerSecretStore, {
-            get: (name) =>
-              Effect.succeed(
-                transport === "ntfy"
-                  ? Option.none()
-                  : Option.some(
-                      new TextEncoder().encode(
-                        name === RELAY_URL_SECRET ? "https://relay.test" : "test-credential",
-                      ),
-                    ),
-              ),
-          }),
-          Layer.mock(ServerEnvironment.ServerEnvironment, {
-            getEnvironmentId: Effect.succeed(EnvironmentId.make("test-environment")),
-          }),
-          ServerConfig.layerTest(process.cwd(), home),
+        ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
+        const environment = Layer.succeed(ServerEnvironment.ServerEnvironment, {
+          getEnvironmentId: Effect.succeed(EnvironmentId.make("test-environment")),
+          getDescriptor: Effect.die("unused"),
+        });
+        const configLayer = ServerConfig.layerTest(process.cwd(), home);
+        const secretsLayer = ServerSecretStore.layer.pipe(
+          Layer.provideMerge(configLayer),
+          Layer.provide(NodeCrypto.layer),
         );
-        const layer = UsageResetReminders.layer.pipe(Layer.provide(dependencies));
+        const settingsLayer = Settings.layerTest({
+          usageResetRemindersEnabled: true,
+          usageResetReminderNtfyUrl: transport === "ntfy" ? "https://ntfy.test/topic" : "",
+        });
+        const layer = UsageResetReminders.layer.pipe(
+          Layer.provide(Layer.mergeAll(providers, environment)),
+        );
         const sweep = Effect.gen(function* () {
           const service = yield* UsageResetReminders.UsageResetReminders;
           yield* service.sweep;
           yield* service.sweep;
-        });
-        yield* sweep.pipe(
-          Effect.provide(layer),
-          Effect.provideService(FetchHttpClient.Fetch, fetch),
-        );
-        expect(fetch).toHaveBeenCalledTimes(1);
-        yield* TestClock.adjust("1 minute");
-        yield* sweep.pipe(
-          Effect.provide(layer),
-          Effect.provideService(FetchHttpClient.Fetch, fetch),
-        );
-        expect(fetch).toHaveBeenCalledTimes(1);
-        enabled = false;
-        yield* sweep.pipe(
-          Effect.provide(layer),
-          Effect.provideService(FetchHttpClient.Fetch, fetch),
-        );
-        expect(fetch).toHaveBeenCalledTimes(1);
+        }).pipe(Effect.provide(layer), Effect.provideService(FetchHttpClient.Fetch, fetch));
+        yield* Effect.gen(function* () {
+          if (transport === "relay") {
+            const secrets = yield* ServerSecretStore.ServerSecretStore;
+            yield* secrets.set(RELAY_URL_SECRET, new TextEncoder().encode("https://relay.test"));
+            yield* secrets.set(
+              RELAY_ENVIRONMENT_CREDENTIAL_SECRET,
+              new TextEncoder().encode("test-credential"),
+            );
+          }
+          yield* sweep;
+          expect(fetch).toHaveBeenCalledTimes(1);
+          yield* TestClock.adjust("1 minute");
+          yield* sweep;
+          expect(fetch).toHaveBeenCalledTimes(1);
+          const settings = yield* Settings.ServerSettingsService;
+          yield* settings.updateSettings({ usageResetRemindersEnabled: false });
+          yield* sweep;
+          expect(fetch).toHaveBeenCalledTimes(1);
+        }).pipe(Effect.provide(Layer.mergeAll(settingsLayer, secretsLayer)));
         const config = yield* ServerConfig.ServerConfig.pipe(
           Effect.provide(ServerConfig.layerTest(process.cwd(), home)),
         );

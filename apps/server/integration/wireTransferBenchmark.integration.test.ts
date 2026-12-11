@@ -207,6 +207,10 @@ import * as VcsProvisioningService from "../src/vcs/VcsProvisioningService.ts";
 import * as VcsStatusBroadcaster from "../src/vcs/VcsStatusBroadcaster.ts";
 import * as WorkflowRuntime from "../src/workflows/WorkflowRuntime.ts";
 import * as Workflows from "../src/workflows/Workflows.ts";
+import * as WorkflowService from "../src/workflows/WorkflowService.ts";
+import * as ThreadArtifactService from "../src/artifacts/ThreadArtifactService.ts";
+import * as VoiceHistory from "../src/voice/history.ts";
+import * as ClientLogs from "../src/diagnostics/ClientLogs.ts";
 // oxlint-disable-next-line t3code/no-layout-command-approval-writes -- Test harness mounts Ws.layer which requires LayoutCommandApprovalWrites.
 import * as LayoutCommandApprovalWrites from "../src/workspace/LayoutCommandApprovalWrites.ts";
 import { ThreadWorktreeRestore } from "../src/workspace/restoreMissingWorktree.ts";
@@ -1379,6 +1383,10 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
         Workflows.layerDisabled,
         Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
+        Layer.mock(WorkflowService.WorkflowService)({}),
+        Layer.mock(ThreadArtifactService.ThreadArtifactService)({}),
+        Layer.mock(VoiceHistory.VoiceHistory)({}),
+        Layer.mock(ClientLogs.ClientLogs)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(FeedbackStore.FeedbackStore)({}),
         Layer.mock(SecretResolver.SecretResolver)({}),

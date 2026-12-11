@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - exercises the installed dependency patch with real React effects.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeVM from "node:vm";

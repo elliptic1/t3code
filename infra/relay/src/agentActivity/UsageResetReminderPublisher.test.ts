@@ -19,6 +19,7 @@ const reminder: RelayUsageResetReminder = {
   resetsAt: "1970-01-01T01:00:00.000Z",
 };
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+const unused = () => Effect.die("unused");
 function harness(
   options: {
     platform?: "ios" | "android";
@@ -71,7 +72,8 @@ function harness(
   const layer = UsageResetReminderPublisher.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.mock(EnvironmentLinks.EnvironmentLinks, {
+        Layer.succeed(EnvironmentLinks.EnvironmentLinks, {
+          upsert: unused,
           listDeliveryUsersForEnvironment: () =>
             Effect.succeed([
               {
@@ -80,18 +82,40 @@ function harness(
                 liveActivitiesEnabled: true,
               },
             ]),
+          listForUser: unused,
+          getForUser: unused,
+          findActiveManagedForEnvironment: unused,
+          setHoldWebhooksWhileOffline: unused,
+          updateLiveActivityPreference: unused,
+          revokeForUser: unused,
+          pruneRevoked: Effect.die("unused"),
         }),
-        Layer.mock(LiveActivities.LiveActivities, { listTargets: () => Effect.succeed([target]) }),
-        Layer.mock(ApnsDeliveries.ApnsDeliveries, { sendPushNotification: ios }),
-        Layer.mock(FcmClient.FcmClient, { send: sent }),
-        Layer.mock(DeliveryAttempts.DeliveryAttempts, {
+        Layer.succeed(LiveActivities.LiveActivities, {
+          register: unused,
+          listTargets: () => Effect.succeed([target]),
+          listDeliveryTargetsForEnvironment: unused,
+          listIdleArmedTargets: unused,
+          markDelivery: unused,
+          invalidateDeliveryToken: unused,
+          clearExpiredAggregates: Effect.die("unused"),
+        }),
+        Layer.succeed(ApnsDeliveries.ApnsDeliveries, {
+          sendForTarget: unused,
+          sendLiveActivity: unused,
+          processSignedJob: unused,
+          processBatch: unused,
+          sendPushNotification: ios,
+        }),
+        Layer.succeed(FcmClient.FcmClient, { send: sent }),
+        Layer.succeed(DeliveryAttempts.DeliveryAttempts, {
           claimSourceJob: () =>
             Effect.sync(() => {
-              if (claimed) return "completed";
+              if (claimed) return "completed" as const;
               claimed = true;
-              return "claimed";
+              return "claimed" as const;
             }),
           completeSourceJob: () => Effect.void,
+          pruneExpired: Effect.die("unused"),
         }),
       ),
     ),

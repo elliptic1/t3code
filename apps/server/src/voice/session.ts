@@ -61,6 +61,9 @@ export const createVoiceSession = Effect.fn("voice.createSession")(function* (
           }
         : { expires_after: { seconds: 60 } },
     ).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Invalid voice session configuration.", { cause }),
+      ),
       Effect.mapError(
         () => new VoiceSessionError({ message: "Invalid voice session configuration." }),
       ),
@@ -92,6 +95,9 @@ export const createVoiceSession = Effect.fn("voice.createSession")(function* (
         }),
     });
     const secret = yield* decodeClientSecret(data).pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Voice provider returned an invalid client secret.", { cause }),
+      ),
       Effect.mapError(
         () =>
           new VoiceSessionError({ message: "Voice provider returned an invalid client secret." }),

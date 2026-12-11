@@ -1,5 +1,5 @@
-import { msg } from "gt-react-native";
-import { T } from "gt-react-native";
+import { msg, T, useMessages } from "gt-react-native";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { m as resolveCopy } from "../../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -47,6 +47,8 @@ function ArtifactFiles(props: {
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const messages = useMessages();
+  const locale = useFormattingLocale();
   const connection = usePreparedConnection(props.environmentId);
   const [scope, setScope] = useState<"thread" | "all">("thread");
   const query = useEnvironmentQuery(
@@ -270,7 +272,7 @@ function ArtifactFiles(props: {
               </Text>
             ) : null}
             <Text className="text-xs text-foreground-muted">
-              {formatAttachmentSize(artifact.sizeBytes)}
+              {formatAttachmentSize(artifact.sizeBytes, messages, locale)}
             </Text>
             {editing?.id === artifact.id ? (
               <View className="gap-2">

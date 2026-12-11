@@ -49,7 +49,7 @@ export function useDesktopDictation(focusEditor: () => boolean) {
         toastManager.add({
           type: "error",
           title: resolveCopy(
-            msg("Could not {value1} dictation", { value1: stopping ? "stop" : "start" }),
+            stopping ? msg`Could not stop dictation` : msg`Could not start dictation`,
           ),
         });
       }

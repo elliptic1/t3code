@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Electron's native Menu cannot run under Vitest, so it is replaced at the module boundary.
 import { assert, describe, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
@@ -6,9 +7,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as Electron from "electron";
 import { beforeEach, vi } from "vite-plus/test";
-
-const { stopDictationMock } = vi.hoisted(() => ({ stopDictationMock: vi.fn(async () => true) }));
-vi.mock("./MacOsDictation", () => ({ stopMacOsDictation: stopDictationMock }));
 
 const { sendActionMock, buildFromTemplateMock, createFromNamedImageMock, setApplicationMenuMock } =
   vi.hoisted(() => ({
@@ -167,6 +165,7 @@ describe("ElectronMenu", () => {
         window: {} as Electron.BrowserWindow,
         template: [{ label: "Copy" }],
         frame,
+        source: Option.none(),
       });
 
       assert.equal(buildFromTemplateMock.mock.calls.length, 0);
@@ -220,6 +219,7 @@ describe("ElectronMenu", () => {
         electronMenu.popupTemplate({
           window: { id: 41 } as Electron.BrowserWindow,
           template: [{ label: "Copy" }],
+          source: Option.none(),
         }),
       );
 
@@ -271,7 +271,6 @@ describe("system dictation", () => {
     (platform) =>
       Effect.gen(function* () {
         sendActionMock.mockClear();
-        stopDictationMock.mockClear();
         const menu = yield* ElectronMenu.ElectronMenu;
         assert.equal(yield* menu.startDictation, platform === "darwin");
         assert.equal(yield* menu.stopDictation, platform === "darwin");
@@ -279,7 +278,6 @@ describe("system dictation", () => {
           sendActionMock.mock.calls,
           platform === "darwin" ? [["startDictation:"], ["stopDictation:"]] : [],
         );
-        assert.equal(stopDictationMock.mock.calls.length, platform === "darwin" ? 1 : 0);
       }).pipe(
         Effect.provide(
           ElectronMenu.layer.pipe(Layer.provide(Layer.succeed(HostProcess.Platform, platform))),

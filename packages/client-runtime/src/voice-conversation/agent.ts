@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Polls client state between speech turns, outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Polls client state between speech turns, outside an Effect runtime.
 import { msg } from "gt-i18n";
 import { mFallback } from "gt-i18n";
 import { voiceInstructionsWithHistory, type VoiceHistoryLine } from "./session.ts";

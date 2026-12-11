@@ -1118,6 +1118,7 @@ describe("ThreadSettlementServiceV2 worker", () => {
         const takenOver = makeThread("taken-over", {
           ...finished,
           launchedByThreadId: ThreadId.make("launcher"),
+          latestUserAuthoredMessageAt: DateTime.makeUnsafe("2026-08-20T00:00:00.000Z"),
         });
         const own = makeThread("own", finished);
         const fixture = yield* makeHarness({

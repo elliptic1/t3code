@@ -15,7 +15,11 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
-import { idleThreadProjection, liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
+import {
+  idleThreadProjection,
+  liveThreadShell,
+  liveThreadsLayer,
+} from "../mcp/McpToolAccess.testkit.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as Persistence from "../persistence/Sqlite.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
@@ -62,28 +66,39 @@ function harness() {
   const layer = Workflows.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.mock(Scheduler.Scheduler)({ register: () => Effect.void }),
-        Layer.mock(ThreadManagement.ThreadManagementService)({
-          getThreadShell: (id) =>
-            Effect.sync(() => (unavailable.has(id) ? null : liveThreadShell(id, { activeRunId }))),
-          getThreadRecords: (id) =>
-            Effect.sync(() => ({
-              ...idleThreadProjection(liveThreadShell(id)),
-              // This external fixture only exposes the fields the workflow reads.
-              runs: [
-                {
-                  id: activeRunId,
-                  status: ended ? "interrupted" : "running",
-                } as OrchestrationV2Run,
-              ],
-            })),
-          sendToThread: (input) =>
-            Effect.sync(() => {
-              deliveries.push(input);
-              // Workflow dispatch uses the receipt, not the returned projection.
-              return { run: { id: activeRunId } } as ThreadManagement.ThreadManagementSendResult;
-            }),
-        }),
+        Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
+        Layer.effect(
+          ThreadManagement.ThreadManagementService,
+          Effect.gen(function* () {
+            const threads = yield* ThreadManagement.ThreadManagementService;
+            return ThreadManagement.ThreadManagementService.of({
+              ...threads,
+              getThreadShell: (id) =>
+                Effect.sync(() =>
+                  unavailable.has(id) ? null : liveThreadShell(id, { activeRunId }),
+                ),
+              getThreadRecords: (id) =>
+                Effect.sync(() => ({
+                  ...idleThreadProjection(liveThreadShell(id)),
+                  // This external fixture only exposes the fields the workflow reads.
+                  runs: [
+                    {
+                      id: activeRunId,
+                      status: ended ? "interrupted" : "running",
+                    } as OrchestrationV2Run,
+                  ],
+                })),
+              sendToThread: (input) =>
+                Effect.sync(() => {
+                  deliveries.push(input);
+                  // Workflow dispatch uses the receipt, not the returned projection.
+                  return {
+                    run: { id: activeRunId },
+                  } as ThreadManagement.ThreadManagementSendResult;
+                }),
+            });
+          }),
+        ).pipe(Layer.provide(liveThreadsLayer)),
       ),
     ),
   );

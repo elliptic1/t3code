@@ -281,7 +281,7 @@ export type ProjectionSettlementCandidate = Pick<
     /** Latest user or MCP agent message; automatic server and provider wakes are excluded. */
     readonly latestResumingMessageAt: DateTime.Utc | null;
     /** Latest message the user wrote; work another thread started stays its own until then. */
-    readonly latestUserAuthoredMessageAt?: DateTime.Utc | null;
+    readonly latestUserAuthoredMessageAt?: DateTime.Utc | null | undefined;
   };
 
 const epochMillis = (value: DateTime.Utc | null | undefined) =>

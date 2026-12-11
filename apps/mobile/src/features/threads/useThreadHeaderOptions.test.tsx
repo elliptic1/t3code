@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test that predates the rule; stubs native modules with no in-memory equivalent.
 import type { AppBarProps, AppBarMenuItem } from "../../components/ui/AppBar.types";
 import type { VcsStatusResult } from "@t3tools/contracts";
 import { act } from "react";
@@ -32,6 +33,20 @@ vi.mock("@react-navigation/native", () => {
 });
 vi.mock("../../native/useOpenPullRequest", () => ({ useOpenPullRequest: () => () => {} }));
 
+vi.mock("../../state/server", async () => {
+  const { Atom } = await import("effect/reactivity");
+  return { serverEnvironment: { configValueAtom: () => Atom.make(null) } };
+});
+vi.mock("../../state/shell", () => ({ shellEnvironment: { openInEditor: {} } }));
+vi.mock("../../state/entities", () => ({ useThreadShell: () => null }));
+vi.mock("../../state/pull-request-observations", () => ({
+  useReconciledThreadPullRequests: () => [],
+}));
+vi.mock("../../state/use-remote-environment-registry", () => ({
+  useRemoteEnvironmentRuntime: () => null,
+}));
+vi.mock("../../components/ui/Dialog", () => ({ alert: () => {} }));
+vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => async () => {} }));
 vi.mock("../../state/session", () => ({ useEnvironmentScope: () => true }));
 vi.mock("../../components/ui/AppBar", () => ({
   AppBar: (props: AppBarProps) => {
@@ -41,11 +56,6 @@ vi.mock("../../components/ui/AppBar", () => ({
 }));
 vi.mock("../layout/workspace/useAndroidWorkspaceNavigation", () => ({
   useWorkspaceBackNavigation: () => () => {},
-}));
-vi.mock("gt-react-native", () => ({
-  msg: (text: string) => text,
-  useGT: () => (text: string) => text,
-  useMessages: () => (text: string) => text,
 }));
 vi.mock("react-native", () => ({ Alert: { alert: () => {} }, Linking: {}, Platform: {} }));
 vi.mock("../layout/AdaptiveWorkspaceLayout", () => ({
@@ -124,6 +134,7 @@ function Header(props: {
         onRunProjectScript: async () => {},
       }}
       hasThreadCwd
+      cwd={null}
 
       inspectorMode={null}
 

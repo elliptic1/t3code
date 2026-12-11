@@ -202,6 +202,9 @@ const make = Effect.gen(function* () {
       catch: () => new ThreadArtifactError({ reason: "invalid_upload" }),
     }).pipe(
       Effect.flatMap(decodeClaims),
+      Effect.tapError((cause) =>
+        Effect.logDebug("Rejected malformed artifact upload token.", { cause }),
+      ),
       Effect.mapError(() => new ThreadArtifactError({ reason: "invalid_upload" })),
     );
     if (claims.expiresAt <= (yield* Clock.currentTimeMillis))

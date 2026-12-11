@@ -50,8 +50,12 @@ export const makeVoiceHistory = Effect.fn("voice.makeHistory")(function* (filePa
       return lines;
     },
     lock.withPermits(1),
+    Effect.tapError((cause) =>
+      Effect.logWarning("Could not sync voice conversation history.", { cause }),
+    ),
     Effect.mapError(
       () =>
+        // oxlint-disable-next-line t3code/require-error-cause -- logged by the tapError above; VoiceSessionError has no cause field
         new VoiceSessionError({
           message: "Could not sync voice conversation history. Try again before switching devices.",
         }),

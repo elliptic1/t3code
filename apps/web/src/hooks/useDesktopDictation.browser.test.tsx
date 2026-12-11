@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test predating the mock ban; asserts the failure toast without mounting the toast host.
 import type { DesktopBridge } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 

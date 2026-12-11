@@ -10,11 +10,10 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Persistence from "../../../persistence/Sqlite.ts";
 import * as Scheduler from "../../../scheduling/Scheduler.ts";
 import * as Workflows from "../../../workflows/WorkflowService.ts";
-import { liveThreadShell } from "../../McpToolAccess.testkit.ts";
+import { liveThreadsLayer } from "../../McpToolAccess.testkit.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as Handlers from "./handlers.ts";
@@ -36,10 +35,8 @@ const scope: McpInvocationContext.McpInvocationScope = {
   },
 };
 const dependencies = Layer.mergeAll(
-  Layer.mock(Scheduler.Scheduler)({ register: () => Effect.void }),
-  Layer.mock(ThreadManagement.ThreadManagementService)({
-    getThreadShell: (id) => Effect.succeed(liveThreadShell(id)),
-  }),
+  Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
+  liveThreadsLayer,
 );
 const layerTest = McpToolAccess.HandlersLayer.layer(Handlers.layer).pipe(
   Layer.provideMerge(Workflows.layer.pipe(Layer.provide(dependencies))),

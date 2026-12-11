@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The fork update job must outlive this app, so it cannot be a scoped Effect child.
+// oxlint-disable effecttsgo/node-builtin-import -- The fork update job must outlive this app, so it cannot be a scoped Effect child.
 import * as NodeChildProcess from "node:child_process";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
