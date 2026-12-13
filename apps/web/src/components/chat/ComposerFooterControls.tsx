@@ -197,8 +197,6 @@ export function ComposerPermissionsSection(props: {
 
 export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryActions(props: {
   children?: React.ReactNode;
-  speechAction?: React.ReactNode;
-  speechNotice?: React.ReactNode;
   compact: boolean;
   onToggleDictation?: (() => void) | undefined;
   dictationDisabled: boolean;
@@ -222,6 +220,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
     action: import("@t3tools/client-runtime/state/composer-dispatch").ComposerDispatchMode,
   ) => void;
   alternateShortcutLabel: string | null;
+  stopShortcutLabel?: string | null;
   voiceInputActive?: boolean;
   isSendBusy: boolean;
   isSendHeld?: boolean;
@@ -272,8 +271,6 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         </Tooltip>
       ) : null}
       <ComposerPrimaryActions
-        speechAction={props.speechAction}
-        speechNotice={props.speechNotice}
         compact={props.compact}
         canOperateThread={props.canOperateThread}
         pendingAction={props.pendingAction}
@@ -285,6 +282,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         canStartParallelAgent={props.canStartParallelAgent}
         onSendAction={props.onSendAction}
         alternateShortcutLabel={props.alternateShortcutLabel}
+        stopShortcutLabel={props.stopShortcutLabel ?? null}
         voiceInputActive={props.voiceInputActive ?? false}
         isSendBusy={props.isSendBusy}
         isSendHeld={props.isSendHeld ?? false}

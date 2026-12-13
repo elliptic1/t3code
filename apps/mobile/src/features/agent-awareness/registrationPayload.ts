@@ -52,7 +52,7 @@ export function makeRelayDeviceRegistrationRequest(
       usageResetRemindersSupported: supportsUsageResetReminders(),
       notifyOnApproval: true,
       notifyOnInput: true,
-      notifyOnCompletion: true,
+      notifyOnCompletion: input.preferences.notificationsOnlyWhenNeeded !== true,
       notifyOnFailure: true,
     },
   };
