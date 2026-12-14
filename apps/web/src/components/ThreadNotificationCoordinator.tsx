@@ -332,6 +332,7 @@ export function startThreadNotifications(
       const startedByAgents = belongsInStartedByAgents(thread);
       const needsAttention =
         status === "input" ||
+        status === "action" ||
         status === "request" ||
         status === "approval" ||
         (!startedByAgents && (status === "failed" || status === "limited"));
@@ -372,6 +373,7 @@ export function startThreadNotifications(
         archived: state.thread.archivedAt !== null,
         quiet:
           state.raw.latestRunStopRequested === true ||
+          state.raw.latestRunQuiet === true ||
           state.startedByAgents ||
           !inProjectScope(environmentId, state.thread),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),

@@ -30,7 +30,7 @@ import * as Artifacts from "./ThreadArtifactService.ts";
 import { layerArtifactDownloadRoute, layerArtifactUploadRoute } from "../http.ts";
 import * as ArtifactRpc from "./rpc.ts";
 import * as RpcAuthorization from "../auth/RpcAuthorization.ts";
-import { rpcInstrumentationLayer } from "../observability/RpcInstrumentation.ts";
+import { makeRpcInstrumentationLayer } from "../observability/RpcInstrumentation.ts";
 
 const threadId = ThreadId.make("artifact-thread");
 const otherThread = ThreadId.make("other-thread");
@@ -81,7 +81,7 @@ it.effect("runs artifact RPCs with authorization before reaching storage", () =>
             Layer.mergeAll(
               ArtifactRpc.layer,
               RpcAuthorization.layer(scopes),
-              rpcInstrumentationLayer,
+              makeRpcInstrumentationLayer({ userAgent: undefined, surface: undefined }),
             ),
           ),
         );

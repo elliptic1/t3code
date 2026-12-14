@@ -11,6 +11,7 @@ export {
   type VoiceInputPhase,
   type VoiceInputState,
   type VoiceRecorder,
+  type VoiceRecordingHandler,
   type VoiceRecorderStatus,
 } from "./controller.ts";
 export {

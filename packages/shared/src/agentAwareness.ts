@@ -121,6 +121,7 @@ export interface ProjectThreadAwarenessV2Input {
     | "latestUserAuthoredMessageAt"
     | "lineage"
     | "latestRunBackgroundWake"
+    | "latestRunQuiet"
     | "latestRunStopRequested"
     | "modelSelection"
     | "pendingBackgroundTasks"
@@ -144,7 +145,13 @@ export function projectThreadAwarenessV2(
   if (phase === null) {
     return null;
   }
-  if (phase === "completed" && thread.latestRunStopRequested === true) return null;
+  // A stopped run, or a scheduled check that said nothing, has no result to announce.
+  if (
+    phase === "completed" &&
+    (thread.latestRunStopRequested === true || thread.latestRunQuiet === true)
+  ) {
+    return null;
+  }
   if (
     belongsToAnotherThread(thread) &&
     phase !== "waiting_for_input" &&
