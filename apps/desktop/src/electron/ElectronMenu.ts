@@ -52,8 +52,6 @@ export class ElectronMenuOperationError extends Schema.TaggedError<ElectronMenuO
 export class ElectronMenu extends Context.Service<
   ElectronMenu,
   {
-    readonly startDictation: Effect.Effect<boolean>;
-    readonly stopDictation: Effect.Effect<boolean>;
     readonly setApplicationMenu: (
       template: readonly Electron.MenuItemConstructorOptions[],
     ) => Effect.Effect<void>;
@@ -214,16 +212,6 @@ export const make = Effect.gen(function* () {
   };
 
   return ElectronMenu.of({
-    startDictation: Effect.sync(() => {
-      if (platform !== "darwin") return false;
-      Electron.Menu.sendActionToFirstResponder("startDictation:");
-      return true;
-    }),
-    stopDictation: Effect.sync(() => {
-      if (platform !== "darwin") return false;
-      Electron.Menu.sendActionToFirstResponder("stopDictation:");
-      return true;
-    }),
     pasteAndMatchStyle: Effect.sync(() => {
       const focused = Electron.webContents.getFocusedWebContents();
       // A mounted guest can report focus while the host owns the focused frame.

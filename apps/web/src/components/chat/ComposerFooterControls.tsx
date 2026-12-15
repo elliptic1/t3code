@@ -1,8 +1,5 @@
-import { msg } from "gt-react";
-import { m as resolveCopy } from "../../i18n/messages";
 import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
-import { MicIcon, MicOffIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
 
@@ -12,7 +9,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerControl, ComposerControlIcon } from "./ComposerControl";
 import { focusRequestedPermission, useComposerMenuProps } from "./composerEventScope";
 import { ComposerPrimaryActions } from "./ComposerPrimaryActions";
-import { Button } from "../ui/button";
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { resolveRuntimeModeOption } from "./runtimeModeConfig";
@@ -200,9 +196,6 @@ export function ComposerPermissionsSection(props: {
 export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryActions(props: {
   children?: React.ReactNode;
   compact: boolean;
-  onToggleDictation?: (() => void) | undefined;
-  dictationDisabled: boolean;
-  dictationActive: boolean;
   canOperateThread: boolean;
   isPreparingWorktree: boolean;
   pendingAction: {
@@ -243,35 +236,6 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
 }) {
   return (
     <>
-      {props.onToggleDictation ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant={props.dictationActive ? "secondary" : "ghost"}
-                size="icon-sm"
-                disabled={props.dictationDisabled}
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={props.onToggleDictation}
-                aria-pressed={props.dictationActive}
-                aria-label={
-                  props.dictationActive
-                    ? resolveCopy(msg("Stop dictation"))
-                    : resolveCopy(msg("Start dictation"))
-                }
-              />
-            }
-          >
-            {props.dictationActive ? <MicOffIcon /> : <MicIcon />}
-          </TooltipTrigger>
-          <TooltipPopup>
-            {props.dictationActive
-              ? resolveCopy(msg("Stop dictation"))
-              : resolveCopy(msg("Start dictation"))}
-          </TooltipPopup>
-        </Tooltip>
-      ) : null}
       <ComposerPrimaryActions
         compact={props.compact}
         canOperateThread={props.canOperateThread}

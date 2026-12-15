@@ -60,8 +60,6 @@ import {
   openSystemSettings,
   checkSystemPermission,
   pasteAsText,
-  startDictation,
-  stopDictation,
   probeRemoteEditors,
   revealWindow,
   allowThreadPopout,
@@ -186,8 +184,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(appleSpeechPrepare);
   yield* ipc.handle(appleSpeechTranscribe);
   yield* ipc.handle(pasteAsText);
-  yield* ipc.handle(startDictation);
-  yield* ipc.handle(stopDictation);
   yield* ipc.handle(revealWindow);
   yield* ipc.handle(allowThreadPopout);
   yield* ipc.handle(revealThreadPopout);

@@ -1,6 +1,6 @@
 import { msg } from "gt-react";
 import { m as resolveCopy } from "../i18n/messages";
-import type { DesktopUpdateState } from "@t3tools/contracts";
+import { type DesktopUpdateState, ProviderInstanceId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { isElectron } from "../env";
 import { ensureLocalApi } from "../localApi";
@@ -72,6 +72,11 @@ export function useSourceUpdate(state: DesktopUpdateState | null) {
         projectId,
         title: resolveCopy(msg("Update from source")),
         message: updatePrompt,
+        modelSelection: {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          model: "claude-opus-5-5",
+          options: [{ id: "effort", value: "medium" }],
+        },
       });
     } catch (error) {
       toastManager.add(

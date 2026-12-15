@@ -1253,10 +1253,6 @@ export interface DesktopBridge {
    * `threadPopoutName`. Does nothing when another window has the keyboard by then.
    */
   pasteAsText: (threadPopoutName?: string) => Promise<void>;
-  /** Present only on macOS desktop; invokes system Dictation in the focused editor. */
-  startDictation?: () => Promise<boolean>;
-  /** Present on macOS desktop shells that can stop system Dictation. */
-  stopDictation?: () => Promise<boolean>;
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;

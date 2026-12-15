@@ -348,8 +348,6 @@ function layerTest(input: {
         layerElectronApp,
         Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor)({ onSimpleEvent: () => Effect.void }),
         Layer.succeed(ElectronMenu.ElectronMenu, {
-          startDictation: Effect.succeed(false),
-          stopDictation: Effect.succeed(false),
           pasteAndMatchStyle: Effect.void,
           setApplicationMenu: () => Effect.void,
           showContextMenu: () => Effect.succeedNone,

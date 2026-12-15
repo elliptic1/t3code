@@ -324,7 +324,6 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Kbd } from "../ui/kbd";
 import { useSoftwareKeyboardOpen } from "../../hooks/useSoftwareKeyboardOpen";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { useDesktopDictation } from "../../hooks/useDesktopDictation";
 import type { TimelineScrollKey } from "./pageScrollController";
 import { usePanelAnimationSettings } from "../../panelAnimations";
 import { readHostEnvironmentId } from "../../state/primaryEnvironment";
@@ -1345,13 +1344,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     pendingUserInputs.length === 0;
 
   const composerEditorRef = useRef<ComposerPromptEditorHandle>(null);
-  const focusDictationEditor = useStableCallback(() => {
-    const editor = composerEditorRef.current;
-    if (!editor) return false;
-    editor.focusPreservingSelection();
-    return true;
-  });
-  const dictation = useDesktopDictation(focusDictationEditor);
   const pasteAsTextShortcutUntilRef = useRef(0);
   const composerFormRef = useRef<HTMLFormElement>(null);
   const composerAttachInputRef = useRef<HTMLInputElement>(null);
@@ -4975,20 +4967,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
-                    onToggleDictation={
-                      window.desktopBridge?.startDictation
-                        ? () => void dictation.toggle()
-                        : undefined
-                    }
-                    dictationActive={dictation.isActive}
-                    dictationDisabled={
-                      dictation.isPending ||
-                      (!dictation.isActive &&
-                        (isComposerApprovalState ||
-                          projectSelectionRequired ||
-                          isChoiceOnlyPendingQuestion ||
-                          activePendingIsResponding))
-                    }
                     compact={isComposerPrimaryActionsCompact}
                     canOperateThread={canOperateThread}
                     pendingAction={pendingPrimaryAction}

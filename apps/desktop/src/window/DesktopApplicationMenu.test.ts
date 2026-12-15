@@ -12,6 +12,12 @@ import { vi } from "vite-plus/test";
 
 vi.mock("electron", () => ({
   webContents: { getAllWebContents: vi.fn(() => []), getFocusedWebContents: vi.fn() },
+  nativeTheme: {
+    themeSource: "system",
+    shouldUseDarkColors: false,
+    on: vi.fn(),
+    removeListener: vi.fn(),
+  },
 }));
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
