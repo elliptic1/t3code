@@ -7,12 +7,11 @@ import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Haptics from "expo-haptics";
-import { msg, part, plural } from "gt-react-native";
+import { type M, useMessages, msg, part, plural } from "gt-react-native";
 import { useRef } from "react";
 
 import { withThreadDismissal } from "./thread-dismissal";
 import * as Dialog from "../../components/ui/Dialog";
-import { m } from "../../i18n/messages";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { refreshArchivedThreadsForEnvironment } from "../archive/useArchivedThreadSnapshots";
 import { pinOrderKeyBetween } from "@t3tools/client-runtime/state/thread-sort";
@@ -68,7 +67,7 @@ const ACTION_FAILURES: Record<ThreadListAction, string> = {
   unsettle: msg("The thread could not be un-settled."),
 };
 
-function actionFailureMessage(action: ThreadListAction, cause: Cause.Cause<unknown>): string {
+function actionFailureMessage(action: ThreadListAction, cause: Cause.Cause<unknown>, m: M): string {
   const error = Cause.squash(cause);
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
@@ -80,7 +79,7 @@ function selectionHaptic(): void {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 }
 
-function actionFailureTitle(action: ThreadListAction): string {
+function actionFailureTitle(m: M, action: ThreadListAction): string {
   if (action === "archive") return m(msg("Could not archive thread"));
   if (action === "unarchive") return m(msg("Could not unarchive thread"));
   if (action === "settle") return m(msg("Could not settle thread"));
@@ -99,6 +98,7 @@ function hasThreadOperationPermission(thread: EnvironmentThreadShell, triage = f
 }
 
 function checkThreadOperationPermission(
+  m: M,
   thread: EnvironmentThreadShell,
   title: string,
   triage = false,
@@ -110,7 +110,7 @@ function checkThreadOperationPermission(
   return false;
 }
 
-function causeErrorText(cause: Cause.Cause<unknown>, fallback: string): string {
+function causeErrorText(cause: Cause.Cause<unknown>, fallback: string, m: M): string {
   const error = Cause.squash(cause);
   return error instanceof Error
     ? (errorDisplayMessage(error, m) ?? (error.message.trim() || fallback))
@@ -149,6 +149,7 @@ function useThreadActionExecutor(
   onCompleted?: (action: ThreadListAction, thread: EnvironmentThreadShell) => void,
   dismissRows = true,
 ) {
+  const m = useMessages();
   const archiveMutation = useAtomCommand(threadEnvironment.archive, { reportFailure: false });
   const unarchiveMutation = useAtomCommand(threadEnvironment.unarchive, { reportFailure: false });
   const deleteMutation = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
@@ -164,7 +165,8 @@ function useThreadActionExecutor(
     onSucceeded?: (value: unknown) => void,
   ) => {
     const triage = action === "settle" || action === "unsettle";
-    if (!checkThreadOperationPermission(thread, actionFailureTitle(action), triage)) return false;
+    if (!checkThreadOperationPermission(m, thread, actionFailureTitle(m, action), triage))
+      return false;
     const key = scopedThreadKey(thread.environmentId, thread.id);
     // Drop only a repeat of the latest pending action; Settle → Un-settle → Settle must all send.
     if (latestPendingActions.current.get(key)?.action === action) {
@@ -180,7 +182,7 @@ function useThreadActionExecutor(
         !environmentConfigLoaded(thread.environmentId)
       ) {
         Dialog.alert(
-          actionFailureTitle(action),
+          actionFailureTitle(m, action),
           m(
             msg(
               "This environment's server does not support settling yet. Update the server to use Settle.",
@@ -191,7 +193,7 @@ function useThreadActionExecutor(
       }
       if (action === "archive" && !threadCanArchive(thread.runtime)) {
         Dialog.alert(
-          actionFailureTitle(action),
+          actionFailureTitle(m, action),
           m(msg("This thread is working. Interrupt it first, then try again.")),
         );
         return false;
@@ -221,7 +223,7 @@ function useThreadActionExecutor(
         ? await withThreadDismissal(key, run, (actionResult) => actionResult._tag === "Success")
         : await run();
       if (result._tag === "Failure") {
-        Dialog.alert(actionFailureTitle(action), actionFailureMessage(action, result.cause));
+        Dialog.alert(actionFailureTitle(m, action), actionFailureMessage(action, result.cause, m));
         return false;
       }
       onSucceeded?.(result.value);
@@ -244,10 +246,11 @@ function useThreadActionExecutor(
 
 // Hookless use* functions skip compilation, leaving their returned handlers unstable.
 function confirmThreadDeletion(
+  m: M,
   executeAction: (action: ThreadListAction, thread: EnvironmentThreadShell) => Promise<boolean>,
   thread: EnvironmentThreadShell,
 ) {
-  if (!checkThreadOperationPermission(thread, actionFailureTitle("delete"))) return;
+  if (!checkThreadOperationPermission(m, thread, actionFailureTitle(m, "delete"))) return;
   const title = m(msg("Delete thread?"));
   const message = m(
     msg`“${{ title: thread.title }}” will be permanently deleted, including its terminal history.`,
@@ -303,6 +306,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     onSettled?: (deletedKeys: ReadonlySet<string>) => void,
   ) => void;
 } {
+  const m = useMessages();
   const executeAction = useThreadActionExecutor(undefined, options.dismissRows);
   const archiveMutation = useAtomCommand(threadEnvironment.archive, { reportFailure: false });
   const deleteMutation = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
@@ -376,7 +380,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
                 : action === "Unpinned"
                   ? m(msg("Could not undo unpin"))
                   : m(msg("Could not undo settle"));
-            if (!checkThreadOperationPermission(thread, failureTitle, true)) return false;
+            if (!checkThreadOperationPermission(m, thread, failureTitle, true)) return false;
             const result = await snoozeMutation({
               environmentId: thread.environmentId,
               input: { threadId: thread.id, snoozedUntil: step.snoozedUntil },
@@ -479,7 +483,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     });
   };
   const snoozeThread = async (thread: EnvironmentThreadShell, snoozedUntil: string) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not snooze thread")), true)) {
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not snooze thread")), true)) {
       return false;
     }
     const key = scopedThreadKey(thread.environmentId, thread.id);
@@ -550,7 +554,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     });
   };
   const unsnoozeThread = async (thread: EnvironmentThreadShell) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not wake thread")), true)) {
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not wake thread")), true)) {
       return false;
     }
     const key = scopedThreadKey(thread.environmentId, thread.id);
@@ -604,7 +608,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
   ) =>
     (await executeAction("unsettle", thread, undefined, restoreUnsettledAt, onSucceeded)) === true;
   const pinThread = async (thread: EnvironmentThreadShell, restoreOrderKey?: string | null) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not pin thread")))) return false;
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not pin thread")))) return false;
     if (!environmentConfigLoaded(thread.environmentId)) {
       Dialog.alert(
         m(msg("Could not pin thread")),
@@ -653,7 +657,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     return true;
   };
   const unpinThread = async (thread: EnvironmentThreadShell) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not unpin thread")))) return false;
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not unpin thread")))) return false;
     if (!environmentConfigLoaded(thread.environmentId)) {
       Dialog.alert(
         m(msg("Could not unpin thread")),
@@ -722,7 +726,8 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     return true;
   };
   const regenerateThreadTitle = async (thread: EnvironmentThreadShell) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not regenerate title")))) return false;
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not regenerate title"))))
+      return false;
     const key = scopedThreadKey(thread.environmentId, thread.id);
     if (thread.titleRegeneration != null || titleRegenerationInFlightThreadKeys.current.has(key)) {
       return false;
@@ -812,7 +817,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     direction: ThreadMoveDestination,
     options?: { readonly skipActiveReorder?: boolean },
   ) => {
-    if (!checkThreadOperationPermission(thread, m(msg("Could not move thread")))) return false;
+    if (!checkThreadOperationPermission(m, thread, m(msg("Could not move thread")))) return false;
     if (getPendingThreadOrder() !== null || appAtomRegistry.get(threadDropBusyAtom)) return false;
     // Held rows could carry a pin or an order key that the server has replaced, so a move
     // first shows the latest rows. A replay still holds rows until it is live; then it waits.
@@ -891,7 +896,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
     );
     for (const assignment of assignments) {
       const target = shellByKey.get(assignment.id);
-      if (target && !checkThreadOperationPermission(target, m(msg("Could not move thread"))))
+      if (target && !checkThreadOperationPermission(m, target, m(msg("Could not move thread"))))
         return false;
     }
     selectionHaptic();
@@ -943,7 +948,8 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
         if (pending !== null && !pending.isPending()) return false;
         const target = shellByKey.get(assignment.id);
         if (target === undefined) continue;
-        if (!checkThreadOperationPermission(target, m(msg("Could not move thread")))) return false;
+        if (!checkThreadOperationPermission(m, target, m(msg("Could not move thread"))))
+          return false;
         ThreadUndo.invalidate("pin", scopedThreadKey(target.environmentId, target.id));
         const result = await reorder({
           environmentId: target.environmentId,
@@ -969,7 +975,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
   };
 
   const confirmDeleteThread = (thread: EnvironmentThreadShell) =>
-    confirmThreadDeletion(executeAction, thread);
+    confirmThreadDeletion(m, executeAction, thread);
 
   const settleThreads = async (inputThreads: ReadonlyArray<EnvironmentThreadShell>) => {
     const threads = deduplicateLiveThreads(inputThreads);
@@ -1014,7 +1020,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
         });
         if (result._tag === "Failure") {
           claim.finish();
-          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.settle)));
+          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.settle), m));
           return;
         }
         succeeded.push({ thread, claim, plan });
@@ -1025,7 +1031,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
       const count = failures.length;
       Dialog.alert(
         count === 1
-          ? actionFailureTitle("settle")
+          ? actionFailureTitle(m, "settle")
           : m(
               msg`${plural(
                 { count },
@@ -1074,7 +1080,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
           input: { threadId: thread.id, reason: "user" },
         });
         if (result._tag === "Failure") {
-          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.unsettle)));
+          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.unsettle), m));
           return;
         }
         succeededCount += 1;
@@ -1084,7 +1090,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
       const count = failures.length;
       Dialog.alert(
         count === 1
-          ? actionFailureTitle("unsettle")
+          ? actionFailureTitle(m, "unsettle")
           : m(
               msg`${plural(
                 { count },
@@ -1162,7 +1168,9 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
           });
           if (result._tag === "Failure") {
             claim.finish();
-            failures.push(causeErrorText(result.cause, m(msg("The thread could not be snoozed."))));
+            failures.push(
+              causeErrorText(result.cause, m(msg("The thread could not be snoozed.")), m),
+            );
             return;
           }
           succeeded.push({ thread, claim, plan });
@@ -1229,7 +1237,9 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
             input: { threadId: thread.id, reason: "user" },
           });
           if (result._tag === "Failure") {
-            failures.push(causeErrorText(result.cause, m(msg("The thread could not be woken."))));
+            failures.push(
+              causeErrorText(result.cause, m(msg("The thread could not be woken.")), m),
+            );
             return;
           }
           succeededCount += 1;
@@ -1309,7 +1319,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
           input: { threadId: thread.id, ...(orderKey !== undefined ? { orderKey } : {}) },
         });
         if (result._tag === "Failure") {
-          failures.push(causeErrorText(result.cause, m(msg("The thread could not be pinned."))));
+          failures.push(causeErrorText(result.cause, m(msg("The thread could not be pinned.")), m));
           return;
         }
         succeededCount += 1;
@@ -1376,7 +1386,9 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
         });
         if (result._tag === "Failure") {
           claim.finish();
-          failures.push(causeErrorText(result.cause, m(msg("The thread could not be unpinned."))));
+          failures.push(
+            causeErrorText(result.cause, m(msg("The thread could not be unpinned.")), m),
+          );
           return;
         }
         succeeded.push({ thread, claim, plan });
@@ -1445,7 +1457,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
           });
           if (result._tag === "Failure") {
             failures.push(
-              causeErrorText(result.cause, m(msg("The thread title could not be regenerated."))),
+              causeErrorText(result.cause, m(msg("The thread title could not be regenerated.")), m),
             );
             return;
           }
@@ -1508,7 +1520,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
         });
         if (result._tag === "Failure") {
           failures.push(
-            causeErrorText(result.cause, m(msg("The thread could not be marked unread."))),
+            causeErrorText(result.cause, m(msg("The thread could not be marked unread.")), m),
           );
           return;
         }
@@ -1562,7 +1574,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
           input: { threadId: thread.id },
         });
         if (result._tag === "Failure") {
-          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.archive)));
+          failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.archive), m));
           return;
         }
         for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
@@ -1577,7 +1589,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
       const count = failures.length;
       Dialog.alert(
         count === 1
-          ? actionFailureTitle("archive")
+          ? actionFailureTitle(m, "archive")
           : m(
               msg`${plural(
                 { count },
@@ -1608,7 +1620,10 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
       return;
     }
     if (!targets.every((thread) => hasThreadOperationPermission(thread))) {
-      Dialog.alert(actionFailureTitle("delete"), m(msg("This connection cannot change threads.")));
+      Dialog.alert(
+        actionFailureTitle(m, "delete"),
+        m(msg("This connection cannot change threads.")),
+      );
       onSettled?.(new Set());
       return;
     }
@@ -1676,7 +1691,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
                   input: { threadId: thread.id },
                 });
                 if (result._tag === "Failure") {
-                  failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.delete)));
+                  failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.delete), m));
                   return;
                 }
                 for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
@@ -1693,7 +1708,7 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
             const failureCount = failures.length;
             Dialog.alert(
               failureCount === 1
-                ? actionFailureTitle("delete")
+                ? actionFailureTitle(m, "delete")
                 : m(
                     msg`${plural(
                       { count: failureCount },
@@ -1770,6 +1785,7 @@ export function useArchivedThreadListActions(
   readonly unarchiveThread: (thread: EnvironmentThreadShell) => void;
   readonly confirmDeleteThread: (thread: EnvironmentThreadShell) => void;
 } {
+  const m = useMessages();
   const handleCompleted = (_action: ThreadListAction, thread: EnvironmentThreadShell) => {
     onCompleted(thread);
   };
@@ -1778,7 +1794,7 @@ export function useArchivedThreadListActions(
     void executeAction("unarchive", thread);
   };
   const confirmDeleteThread = (thread: EnvironmentThreadShell) =>
-    confirmThreadDeletion(executeAction, thread);
+    confirmThreadDeletion(m, executeAction, thread);
 
   return { unarchiveThread, confirmDeleteThread };
 }

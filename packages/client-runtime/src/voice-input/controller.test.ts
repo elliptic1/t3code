@@ -4,11 +4,14 @@ import {
   resetVoiceInputGlobalsForTests,
   resolveTranscriptCommit,
   voiceInputBlocksSubmission,
+  resolveVoiceInputState,
   VoiceInputController,
   type VoiceDraftSnapshot,
   type VoiceInputControllerDependencies,
   type VoiceRecorder,
 } from "./controller.ts";
+import { msg, mSource } from "gt-i18n";
+import { translatableMessage } from "../errors/translatable.ts";
 import { VoiceTranscriptionError, type PreparedVoiceTranscription } from "./transcription.ts";
 
 function deferred<T>() {
@@ -287,7 +290,7 @@ describe("VoiceInputController", () => {
 
     const reason = new VoiceTranscriptionError({
       code: "unavailable",
-      message: "This device requires iOS 26 or later.",
+      ...translatableMessage(msg`This device requires ${{ platform: "iOS 26" }} or later.`),
     });
     const configureRecording = vi.fn(async () => undefined);
     const unavailable = createHarness({
@@ -300,6 +303,10 @@ describe("VoiceInputController", () => {
     });
     await unavailable.controller.start();
     expect(unavailable.controller.currentState.error).toBe(reason.message);
+    const presented = resolveVoiceInputState(unavailable.controller.currentState, (message) =>
+      mSource(message, { platform: "iOS 27" }),
+    );
+    expect(presented.error).toBe("This device requires iOS 27 or later.");
     // Environment and web transcribers gate capture on consent checked during preparation.
     expect(configureRecording).not.toHaveBeenCalled();
     expect(unavailable.recorder.record).not.toHaveBeenCalled();

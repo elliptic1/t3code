@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/global-timers -- Polls client state between speech turns, outside an Effect runtime.
 import { msg } from "gt-i18n";
-import { mFallback } from "gt-i18n";
+import { mSource } from "gt-i18n";
 import { voiceInstructionsWithHistory, type VoiceHistoryLine } from "./session.ts";
 import type { VoiceAction } from "./tools.ts";
 
@@ -162,7 +162,7 @@ export function startVoiceAgentConversation(input: {
   void run().catch((error: unknown) => {
     if (!signal.aborted)
       input.onError(
-        error instanceof Error ? error.message : mFallback(msg("Voice conversation failed.")),
+        error instanceof Error ? error.message : mSource(msg("Voice conversation failed.")),
       );
   });
 
