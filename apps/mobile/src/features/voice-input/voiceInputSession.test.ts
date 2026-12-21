@@ -89,7 +89,7 @@ describe("global voice input", () => {
     );
     resolve("spoken text");
     await pending;
-    expect(original).toHaveBeenCalledWith("hello spoken text", { start: 17, end: 17 });
+    expect(original).toHaveBeenCalledWith("hello spoken text", { start: 17, end: 17 }, undefined);
     expect(other).not.toHaveBeenCalled();
     expect(recorder.record).not.toHaveBeenCalled();
   });

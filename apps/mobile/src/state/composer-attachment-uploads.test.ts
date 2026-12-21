@@ -138,6 +138,9 @@ vi.mock("./attachments", async () => {
   const Effect = await import("effect/Effect");
   return {
     attachmentEnvironment: {
+      readPreparedConnection: {
+        run: () => Effect.succeedSome({ httpBaseUrl: "https://environment.example/" }),
+      },
       createUploadUrl: {
         run: () =>
           Effect.sync(() => {
