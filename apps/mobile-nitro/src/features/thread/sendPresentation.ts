@@ -21,6 +21,13 @@ const ACTION_LABEL: Record<ActiveTurnComposerAction, string | Msg> = {
   restart: msg({ context: "verb, restarts the turn with the message" })`Restart`,
 };
 
+const ACTION_ICON: Record<ActiveTurnComposerAction, string> = {
+  queue: "list.number",
+  steer: "arrow.turn.left.up",
+  parallel: "person.2",
+  restart: "arrow.clockwise",
+};
+
 export const FOLLOW_UP_ACTION_LABEL: Record<ActiveTurnComposerAction, string | Msg> = {
   queue: msg({ context: "verb, send after the current turn" })`Queue`,
   steer: msg("Steer now"),
@@ -72,7 +79,7 @@ export function resolveComposerSendPresentation(
   const action = input.canSteer ? input.followUpBehavior : "queue";
   return {
     label: resolve(ACTION_LABEL[action]),
-    icon: action === "steer" ? "arrow.turn.left.up" : "list.number",
+    icon: ACTION_ICON[action],
     action,
     alternate: input.canSteer ? alternateComposerDispatchAction(action) : null,
   };

@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- fork test predating the mock ban; only the services this publisher calls are replaced.
 import { describe, expect, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
 import * as Effect from "effect/Effect";

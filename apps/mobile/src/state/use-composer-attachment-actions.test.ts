@@ -36,7 +36,7 @@ describe("useComposerAttachmentActions", () => {
       serverConfig: null,
     });
 
-    const camera = { takePhoto: async () => null };
+    const camera = { captureMedia: async () => null };
     await onPickDraftMedia(camera);
     expect(mocks.pickComposerMedia).toHaveBeenLastCalledWith(
       expect.objectContaining({ source: camera }),

@@ -70,7 +70,7 @@ const ACTION_FAILURES: Record<ThreadListAction, string> = {
 function actionFailureMessage(action: ThreadListAction, cause: Cause.Cause<unknown>, m: M): string {
   const error = Cause.squash(cause);
   if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
+    return errorDisplayMessage(error, m) ?? error.message;
   }
   return m(ACTION_FAILURES[action]);
 }
@@ -875,8 +875,6 @@ export function useThreadListActions(options: { readonly dismissRows?: boolean }
       section,
       now: new Date().toISOString(),
       queuedThreadKeys: appAtomRegistry.get(queuedThreadKeysAtom),
-      settlementEnvironmentIds: new Set(configs.keys()),
-      snoozeEnvironmentIds: new Set(configs.keys()),
     });
     const assignments = createThreadMovePlanner({
       allThreads: shells,

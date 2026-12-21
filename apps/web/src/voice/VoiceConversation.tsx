@@ -20,7 +20,7 @@ import {
 } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Mic, MicOff, PhoneOff, Settings } from "lucide-react";
-import { readThreadShell, useThreadShells } from "../state/entities";
+import { readThreadShell, useQuietThreadShells } from "../state/entities";
 import { usePrimaryEnvironmentId, useEnvironment } from "../state/environments";
 import { useAtomCommand } from "../state/use-atom-command";
 import { Button } from "../components/ui/button";
@@ -61,7 +61,7 @@ function VoiceConversationSession({ environmentId }: { environmentId: Environmen
       params.environmentId === environmentId ? (params.threadId ?? null) : null;
   }, [params.environmentId, params.threadId, environmentId]);
   const createSession = useAtomCommand(createVoiceSessionCommand, { reportFailure: false });
-  const shells = useThreadShells();
+  const shells = useQuietThreadShells();
   const observed = useRef(new Map<string, string>());
   const session = useRef<{
     abort: AbortController;
