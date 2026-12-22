@@ -9,8 +9,12 @@
 # merged in a <checkout>-update worktree beside the checkout, since a dev server or other agents
 # may be using the checkout itself. Once the build succeeds, the branch is pushed to its remote.
 #
-# Usage: scripts/fork-update.sh [--rebuild]
+# Usage: scripts/fork-update.sh [--rebuild] [--stage]
+#        scripts/fork-update.sh --install-staged
 # --rebuild builds and installs even when there is nothing new to merge.
+# --stage also builds the phone APK, and leaves the Mac app ready instead of installing it. The
+# daily scheduled agent publishes the APK, then runs --install-staged as its last step: that waits
+# until no agent is working, because installing restarts the app.
 #
 # Exit status: 0 done (or already up to date), 2 merge conflict or check failure to fix in
 # the update worktree, 4 the branch could not be fast-forwarded, anything else a failed step.
@@ -21,6 +25,8 @@ set -euo pipefail
 KEEPALIVE_LABEL=com.elliptic1.t3code.fork
 domain="gui/$(id -u)"
 log="$HOME/Library/Logs/T3 Code Fork/update.log"
+# On the same volume as /Applications, and not in /tmp, which a reboot clears.
+staged="$HOME/Library/Application Support/T3 Code Fork/staged"
 # The commit the installed app was built from, so a build that failed after the branch had
 # already landed is retried instead of being reported as up to date.
 installed_rev_file="$HOME/Library/Logs/T3 Code Fork/installed-rev"
@@ -69,8 +75,15 @@ install_app() {
   done
   if app_running "$dest"; then
     echo "$dest did not quit within 2 minutes; not installing the new build." >&2
+    # Nobody may be at the Mac to start it again, and the phone needs its server.
+    [ "$keepalive" = false ] || launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$KEEPALIVE_LABEL.plist" || true
     exit 3
   fi
+  # The new version may migrate the database. APFS clones are instant; keep only the latest.
+  local db_copy="$HOME/Library/Application Support/T3 Code Fork/db-before-update"
+  rm -rf "$db_copy"
+  mkdir -p "$db_copy"
+  cp -c "$HOME/.t3-fork/userdata/statev2.sqlite"* "$db_copy/" || echo "Could not copy the database; installing anyway." >&2
   rm -rf "$dest"
   mv "$app" "$dest"
   mkdir -p "$(dirname "$installed_rev_file")"
@@ -92,8 +105,56 @@ if [ "${1:-}" = --install-after-quit ]; then
   exit 0
 fi
 
+# Agent turns running now. Older "running" rows are leftovers from crashes. Unreadable counts as busy.
+running_turns() {
+  sqlite3 "file:$HOME/.t3-fork/userdata/statev2.sqlite?mode=ro" "select count(*)
+    from orchestration_v2_projection_provider_turns where status = 'running'
+    and started_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-6 hours')" 2> /dev/null || echo 1
+}
+
+# Internal: the detached half of --install-staged.
+if [ "${1:-}" = --install-when-idle ]; then
+  idle=0
+  # Two idle checks in a row, so a turn that is just handing over to the next one is not cut off.
+  while [ "$idle" -lt 2 ]; do
+    sleep 30
+    if [ "$(running_turns)" = 0 ]; then idle=$((idle + 1)); else idle=0; fi
+  done
+  # A newer --stage may have replaced or be replacing the build while this waited.
+  [ -f "$staged/.rev" ] || exit 0
+  install_app "$staged"
+  exit 0
+fi
+
+# setsid puts the installer in its own session, so quitting the app doesn't take it down.
+detach() {
+  mkdir -p "$(dirname "$log")"
+  /usr/bin/python3 -c 'import os, sys; os.setsid(); os.execv(sys.argv[1], sys.argv[1:])' \
+    /bin/bash "$self" "$@" > "$log" 2>&1 < /dev/null &
+}
+
+if [ "${1:-}" = --install-staged ]; then
+  if [ ! -f "$staged/.rev" ]; then
+    echo "No staged build. Run scripts/fork-update.sh --stage first." >&2
+    exit 1
+  fi
+  detach --install-when-idle
+  echo "The app restarts to install $(cut -c1-11 "$staged/.rev") once no agent is working; see $log."
+  exit 0
+fi
+
 rebuild=false
-[ "${1:-}" = --rebuild ] && rebuild=true
+stage=false
+for arg in "$@"; do
+  case "$arg" in
+    --rebuild) rebuild=true ;;
+    --stage) stage=true ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
 
 # Agent shells don't always load the toolchain from the login profile.
 if ! command -v vp > /dev/null && [ -f "$HOME/.config/vite-plus/env" ]; then
@@ -209,7 +270,14 @@ if [ -z "$zip" ]; then
   echo "fork-build.sh finished but left no new release/*-arm64.zip." >&2
   exit 1
 fi
-work=$(mktemp -d /tmp/fork-update.XXXXXX)
+if [ "$stage" = true ]; then
+  FORK_BUILD_WEAR=0 bash scripts/fork-build-android.sh
+  work=$staged
+  rm -rf "$work"
+  mkdir -p "$work"
+else
+  work=$(mktemp -d /tmp/fork-update.XXXXXX)
+fi
 ditto -x -k "$zip" "$work"
 git rev-parse HEAD > "$work/.rev"
 
@@ -221,14 +289,17 @@ if [ -n "$tracking_remote" ] && [ "$tracking_remote" != . ]; then
     echo "PUSH FAILED: could not push $target to $tracking_remote. The app is still installed." >&2
   fi
 fi
+if [ "$stage" = true ]; then
+  # Daily builds would otherwise pile up here, half a gigabyte each.
+  find release -maxdepth 1 -type f -newer "$started" -delete
+  echo "Staged $(basename "$zip"). Phone APK: $worktree/apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+  exit 0
+fi
 installed=$(keepalive_app)
 [ -n "$installed" ] || installed="/Applications/$(basename "$(find "$work" -maxdepth 1 -name "*.app" | head -1)")"
 
 if keepalive_loaded || app_running "$installed"; then
-  mkdir -p "$(dirname "$log")"
-  # setsid puts the installer in its own session, so quitting the app doesn't take it down.
-  /usr/bin/python3 -c 'import os, sys; os.setsid(); os.execv(sys.argv[1], sys.argv[1:])' \
-    /bin/bash "$self" --install-after-quit "$work" > "$log" 2>&1 < /dev/null &
+  detach --install-after-quit "$work"
   echo "Built $(basename "$zip"). The app restarts in about 10 seconds to install it; see $log."
   exit 0
 fi
