@@ -1035,16 +1035,17 @@ const textTarget = (target: FocusCandidate | null, fill = false) => {
   const active = host.getRootNode().activeElement;
   if (active == null || !(active === host || host.contains(active))) return null;
   if (textControl) return active;
+  const caretScope = target ?? host;
   const doc = host.ownerDocument;
   const selection = doc?.defaultView?.getSelection?.();
   if (
     selection &&
     doc?.createRange &&
     (selection.rangeCount === 0 ||
-      !(selection.anchorNode && host.contains(selection.anchorNode as FocusCandidate)))
+      !(selection.anchorNode && caretScope.contains(selection.anchorNode as FocusCandidate)))
   ) {
     const range = doc.createRange();
-    range.selectNodeContents(target ?? host);
+    range.selectNodeContents(caretScope);
     range.collapse(false);
     selection.removeAllRanges();
     selection.addRange(range);
@@ -1529,9 +1530,12 @@ export const evaluate = async (
   void evaluation.catch(constVoid);
   const result = await Promise.race([evaluation, expired]).finally(() => clearTimeout(timer));
   if (result.exceptionDetails) {
+    const { exception, text } = result.exceptionDetails;
+    // A thrown string, boolean or null has a value but no description.
+    const thrown = exception && "value" in exception ? `${text} ${exception.value}` : text;
     throw new ServerBrowserOperationError({
       tag: "PreviewAutomationExecutionError",
-      message: result.exceptionDetails.exception?.description ?? result.exceptionDetails.text,
+      message: exception?.description ?? thrown,
     });
   }
   const value =
