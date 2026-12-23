@@ -197,6 +197,33 @@ export function createVoiceActionBindings<R, ER>(deps: {
           }));
         case "list_models":
           return modelCatalog();
+        case "get_usage_limits": {
+          // A failed refresh still leaves the last good limits; checkedAt says how old they are.
+          await runAtomCommand(appAtomRegistry, serverEnvironment.refreshProviders, {
+            environmentId,
+            input: { limitsOnly: true },
+          });
+          const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
+          if (!config) throw new Error("Environment providers are not loaded.");
+          return config.providers
+            .filter((provider) => provider.enabled && provider.usageLimits)
+            .map(({ instanceId, displayName, driver, usageLimits: limits }) => ({
+              instanceId,
+              name: displayName ?? driver,
+              checkedAt: limits?.checkedAt,
+              unavailable: limits?.unavailable,
+              needsUsageAccess: limits?.needsUsageAccess,
+              zeroSpendCap: limits?.zeroSpendCap,
+              windows: limits?.windows.map((window) => ({
+                label: window.label,
+                kind: window.kind,
+                usedPercent: Math.round(window.usedPercent),
+                remainingPercent: Math.round(100 - window.usedPercent),
+                resetsAt: window.resetsAt,
+                modelIds: window.modelIds,
+              })),
+            }));
+        }
         case "get_project_model":
         case "set_project_model": {
           const project = projects.find((entry) => entry.id === action.projectId);
