@@ -19,9 +19,9 @@ import { Button } from "../../components/ui/Button";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import {
   downloadAndShareAttachment,
-  installAndOpenApk,
   isApkFile,
   openAttachmentInViewer,
+  startApkInstall,
 } from "../../lib/attachmentDownload";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
 import { serverEnvironment } from "../../state/server";
@@ -76,6 +76,7 @@ function ArtifactFiles(props: {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<ThreadArtifact | null>(null);
   const [name, setName] = useState("");
   const transfer = useRef<AbortController | null>(null);
@@ -92,6 +93,7 @@ function ArtifactFiles(props: {
     transfer.current = controller;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await action(controller.signal);
     } catch (cause) {
@@ -168,8 +170,20 @@ function ArtifactFiles(props: {
       });
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       const url = absoluteUrl(result.value.relativeUrl);
-      if (action === "install") await installAndOpenApk({ url, attachment: artifact, signal });
-      else if (action === "open")
+      if (action === "install") {
+        const { notifies } = await startApkInstall({ url, attachment: artifact });
+        setNotice(
+          resolveCopy(
+            notifies
+              ? msg(
+                  "Installing in the background. You can leave the app; a notification shows progress.",
+                )
+              : msg(
+                  "Installing in the background. You can leave the app, but come back to confirm the install. Turn on notifications to see progress.",
+                ),
+          ),
+        );
+      } else if (action === "open")
         await openAttachmentInViewer({ uri: url, attachment: artifact, signal });
       else await downloadAndShareAttachment({ url, attachment: artifact, signal });
     });
@@ -246,6 +260,7 @@ function ArtifactFiles(props: {
             />
           </View>
         ) : null}
+        {notice ? <Text className="text-sm text-foreground-muted">{notice}</Text> : null}
         {error || query.error ? (
           <Text accessibilityRole="alert" className="text-sm text-destructive">
             {error ?? query.error}

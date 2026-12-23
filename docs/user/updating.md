@@ -49,6 +49,18 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
 - Update connected environments and providers from **Settings → Environments** on mobile.
 - Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
 
+## Build the Android app from a fork
+
+If you run your own fork, a T3 Code server can build the Android app for you. In the server's `service.env`, set `T3CODE_APP_UPDATE_PROJECT` to the workspace folder of your fork's project, then restart the server. The project needs a default model with room for a long run.
+
+An update button then appears beside search on the app's home screen.
+
+1. Tap it to start an agent thread, listed under **Started by agents**. The agent merges upstream, fixes conflicts and failing tests, pushes the result to your fork's `main`, and builds the app. This can take a couple of hours, and you can close the app.
+2. The phone downloads the finished build on its own, over Wi-Fi or mobile data, and shows a notification. The button changes to a filled install button.
+3. Tap the button or the notification to install. The app closes to update. Android asks you to confirm if another app or a computer installed the current version.
+
+While the build runs, tap the button to open its thread.
+
 ## Troubleshooting
 
 - **Version mismatch**: Update whichever side (app or server) the connection notice names.

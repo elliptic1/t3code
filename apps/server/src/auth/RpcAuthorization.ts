@@ -151,6 +151,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.subscribeClientLogRequests]: AuthOrchestrationOperateScope,
   [WS_METHODS.artifactsList]: AuthOrchestrationReadScope,
   [WS_METHODS.artifactsSubscribe]: AuthOrchestrationReadScope,
+  // Its state carries a signed link to the APK.
+  [WS_METHODS.appUpdateSubscribe]: AuthFilesystemReadScope,
   [WS_METHODS.forkWorkflowsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.forkWorkflowsList]: AuthOrchestrationReadScope,
   [WS_METHODS.forkWorkflowsSubscribe]: AuthOrchestrationReadScope,

@@ -1,5 +1,6 @@
 import type { ProjectThreadAwarenessV2Input } from "@t3tools/shared/agentAwareness";
 import {
+  APP_UPDATE_THREAD_PREFIX,
   isIntermediateCheckpointBaseline,
   isOrchestrationV2WorkActive,
   findProviderHandoffAtRewindBoundary,
@@ -12995,7 +12996,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               options?.startedByAnotherThread === true
                 ? sql` AND (json_extract(t.payload_json, '$.launchedByThreadId') IS NOT NULL
                   OR json_extract(t.payload_json, '$.delegatedFrom') IS NOT NULL
-                  OR ${indexedField("$.lineage.relationshipToParent")} = 'subagent')`
+                  OR ${indexedField("$.lineage.relationshipToParent")} = 'subagent'
+                  OR t.thread_id LIKE ${`${APP_UPDATE_THREAD_PREFIX}%`})`
                 : sql``
             }
               AND t.archived_at IS NULL

@@ -41,7 +41,7 @@ const createThread = Effect.fn(function* (
   overrides: Partial<OrchestrationV2AppThread> = {},
 ) {
   const store = yield* ProjectionStore.ProjectionStoreV2;
-  const threadId = ThreadId.make(`thread:settlement:${name}`);
+  const threadId = overrides.id ?? ThreadId.make(`thread:settlement:${name}`);
   const thread: OrchestrationV2AppThread = {
     createdBy: "user",
     creationSource: "web",
@@ -154,6 +154,8 @@ it.effect(
       yield* createRun(completed);
       const launched = yield* createThread("launched", { launchedByThreadId: idle });
       yield* createRun(launched);
+      const appUpdate = yield* createThread("app-update", { id: ThreadId.make("app-update:1") });
+      yield* createRun(appUpdate);
       const delegated = yield* createThread("delegated", {
         delegatedFrom: {
           environmentId: EnvironmentId.make("environment:laptop"),
@@ -338,6 +340,7 @@ it.effect(
           idle,
           completed,
           launched,
+          appUpdate,
           delegated,
           limited,
           queued,
@@ -358,7 +361,7 @@ it.effect(
       });
       assert.deepEqual(
         new Set(startedByAnotherThread.map((thread) => thread.id)),
-        new Set([launched, delegated, limited]),
+        new Set([launched, appUpdate, delegated, limited]),
       );
       assert.equal(
         candidates.find((thread) => thread.id === limited)?.lastErrorClass,

@@ -267,6 +267,7 @@ describe("resolveThreadListStatus", () => {
 
 describe("belongsInStartedByAgents", () => {
   const launched = {
+    id: ThreadId.make("launched"),
     launchedByThreadId: ThreadId.make("launcher"),
     delegatedFrom: null,
     latestUserAuthoredMessageAt: null,
@@ -290,6 +291,11 @@ describe("belongsInStartedByAgents", () => {
           title: "Laptop parent",
         },
       },
+      true,
+    ],
+    [
+      "the app's own update build",
+      { id: ThreadId.make("app-update:1"), launchedByThreadId: null },
       true,
     ],
     ["a thread the user started", { launchedByThreadId: null }, false],

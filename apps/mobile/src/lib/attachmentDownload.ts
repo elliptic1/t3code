@@ -232,31 +232,30 @@ export function isApkFile(attachment: AttachmentFileMetadata): boolean {
   );
 }
 
-/** Downloads an APK, installs it after the system confirmation, and opens it. */
-export async function installAndOpenApk(input: {
+/**
+ * Hands an APK to a native service that downloads and installs it even after the user leaves.
+ * Resolves once it has started; `notifies` is false when Android will hide its notifications.
+ */
+export async function startApkInstall(input: {
   readonly url: string;
   readonly attachment: AttachmentFileMetadata;
-  readonly signal: AbortSignal;
-}): Promise<void> {
-  const file = await downloadAttachmentForPreview(input);
-  if (file === null) return;
-  const endHandoff = beginForegroundHandoff();
-  try {
-    const { requireNativeModule } = await import("expo");
-    const problem = await Promise.race([
-      requireNativeModule<{ installAndOpenApk(uri: string): Promise<string | null> }>(
-        "T3NativeControls",
-      ).installAndOpenApk(file.uri),
-      // Some Android versions never report a dismissed confirmation.
-      new Promise<null>((resolve) =>
-        input.signal.addEventListener("abort", () => resolve(null), { once: true }),
-      ),
-    ]);
-    if (problem !== null) throw new Error(problem);
-  } finally {
-    endHandoff();
-    file.dispose();
+}): Promise<{ readonly notifies: boolean }> {
+  const notifies = await ensureNotificationPermission();
+  const { requireNativeModule } = await import("expo");
+  await requireNativeModule<{ startApkInstall(url: string, name: string): Promise<void> }>(
+    "T3NativeControls",
+  ).startApkInstall(input.url, input.attachment.name);
+  return { notifies };
+}
+
+/** Asks if Android still allows asking. Returns whether notifications can show. */
+export async function ensureNotificationPermission(): Promise<boolean> {
+  const Notifications = await import("expo-notifications");
+  let permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted && permission.canAskAgain) {
+    permission = await Notifications.requestPermissionsAsync();
   }
+  return permission.granted;
 }
 
 /** The caller owns this cached file until disposal, unless it has been shared with another app. */

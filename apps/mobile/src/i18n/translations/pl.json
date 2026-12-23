@@ -15880,5 +15880,16 @@
   "35191466396e93e0": ["+", ["percent"], "% teraz"],
   "eb1790e015a8b351": ["+", ["percent"], "% resetuje się za chwilę"],
   "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]],
-  "69b9a667f6add019": ["Odwołanie w ", ["source"]]
+  "69b9a667f6add019": ["Odwołanie w ", ["source"]],
+  "cdc9a5856c3a0add": "Instalowanie w tle. Możesz opuścić aplikację; postęp pokazuje powiadomienie.",
+  "5c9d2c228f8bdcc5": "Instalowanie w tle. Możesz opuścić aplikację, ale wróć, aby potwierdzić instalację. Włącz powiadomienia, aby widzieć postęp.",
+  "735cb08938589f8e": "Zainstaluj aktualizację aplikacji",
+  "c68e08eda0d3135d": "Pobieranie aktualizacji aplikacji",
+  "c5f777d579355d50": "Budowanie aktualizacji aplikacji",
+  "0a1b8f852207ea64": "Zaktualizuj aplikację",
+  "f971e692dba2fe25": "Możesz opuścić aplikację. Powiadomienie pojawi się, gdy aktualizacja będzie gotowa do instalacji.",
+  "ed960ddf3ecd7735": "Ostatnia aktualizacja zakończyła się bez nowej wersji",
+  "7426d845c028b3b2": "Masz już dzisiejszą wersję",
+  "54448b766e69bbb6": "Zaktualizuj ponownie",
+  "099b0a40d4ad17b1": "Nie udało się zaktualizować T3 Code"
 }

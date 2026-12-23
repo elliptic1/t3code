@@ -49,6 +49,7 @@ import {
   TrimmedNonEmptyString,
   TurnItemId,
 } from "./baseSchemas.ts";
+import { isAppUpdateThreadId } from "./appUpdate.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
 import { AssetImageDimensions } from "./assets.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
@@ -180,12 +181,14 @@ export const isStartedByAnotherThread = (thread: {
  */
 export const belongsToAnotherThread = (
   thread: Parameters<typeof isStartedByAnotherThread>[0] & {
+    readonly id?: string;
     readonly latestUserAuthoredMessageAt?: unknown;
     readonly settledOverride?: "active" | "settled" | null;
     readonly snoozedAt?: unknown;
   },
 ): boolean =>
-  isStartedByAnotherThread(thread) &&
+  // The app's update button starts its thread in the background, so it is nobody's to follow up.
+  (isStartedByAnotherThread(thread) || isAppUpdateThreadId(thread.id ?? "")) &&
   thread.latestUserAuthoredMessageAt == null &&
   thread.settledOverride !== "active" &&
   thread.snoozedAt == null;

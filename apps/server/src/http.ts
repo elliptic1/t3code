@@ -1,3 +1,4 @@
+import * as AppUpdate from "./appUpdate/AppUpdateService.ts";
 import * as Artifacts from "./artifacts/ThreadArtifactService.ts";
 import * as NodeZlib from "node:zlib";
 
@@ -944,6 +945,7 @@ export const layerArtifactUploadRoute = HttpRouter.add(
       }),
     );
   }),
+  SIGNED_URL_ROUTE_OPTIONS,
 );
 
 export const layerArtifactDownloadRoute = HttpRouter.add(
@@ -956,13 +958,43 @@ export const layerArtifactDownloadRoute = HttpRouter.add(
     const service = yield* Artifacts.ThreadArtifactService;
     const token = url.value.pathname.slice(`${Artifacts.ARTIFACT_ROUTE_PREFIX}/download/`.length);
     return yield* service.resolveDownload(token).pipe(
-      Effect.flatMap((asset) => assetFileResponse(asset)),
+      Effect.flatMap((asset) =>
+        assetFileResponse(asset, request.headers.range, request.headers["if-range"]),
+      ),
       Effect.map(HttpServerResponse.setHeader("Cache-Control", "private, no-store")),
       Effect.catchTags({
         ThreadArtifactError: () => Effect.succeed(HttpServerResponse.empty({ status: 404 })),
       }),
     );
   }),
+  SIGNED_URL_ROUTE_OPTIONS,
+);
+
+export const layerAppUpdateRoute = HttpRouter.add(
+  "GET",
+  `${AppUpdate.APP_UPDATE_ROUTE_PREFIX}/*`,
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const url = HttpServerRequest.toURL(request);
+    if (Option.isNone(url)) return HttpServerResponse.empty({ status: 400 });
+    const service = yield* AppUpdate.AppUpdateService;
+    const token = url.value.pathname.slice(`${AppUpdate.APP_UPDATE_ROUTE_PREFIX}/`.length);
+    return yield* service.poll(token).pipe(
+      Effect.map((download) =>
+        download === null
+          ? HttpServerResponse.empty({ status: 204 })
+          : HttpServerResponse.jsonUnsafe(download),
+      ),
+      Effect.map(HttpServerResponse.setHeader("Cache-Control", "private, no-store")),
+      Effect.catchTags({
+        AppUpdateError: (error) =>
+          Effect.succeed(
+            HttpServerResponse.empty({ status: error.reason === "invalid_token" ? 404 : 500 }),
+          ),
+      }),
+    );
+  }),
+  SIGNED_URL_ROUTE_OPTIONS,
 );
 
 export const layerAttachmentUploadRoute = HttpRouter.add(

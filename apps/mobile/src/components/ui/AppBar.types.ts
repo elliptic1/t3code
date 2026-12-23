@@ -12,6 +12,8 @@ export interface AppBarAction {
   readonly loading?: boolean;
   readonly selected?: boolean;
   readonly tintColor?: ColorValue;
+  /** Android workspace bar: fills the button, for one that is waiting on the user. */
+  readonly prominent?: boolean;
   /** Android overflow menu: the row's second line. */
   readonly subtitle?: string;
   readonly destructive?: boolean;

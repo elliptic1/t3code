@@ -68,6 +68,7 @@ export function asLaunchingThread<T extends EnvironmentThreadShell>(thread: T): 
 export function belongsInStartedByAgents(
   thread: Pick<
     EnvironmentThreadShell,
+    | "id"
     | "launchedByThreadId"
     | "delegatedFrom"
     | "settledOverride"

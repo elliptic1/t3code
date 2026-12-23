@@ -14800,5 +14800,16 @@
   "35191466396e93e0": ["+", ["percent"], " % ahora"],
   "eb1790e015a8b351": ["+", ["percent"], " % Se restablece en un momento"],
   "8e371011c030c973": ["+", ["percent"], " % en ", ["duration"]],
-  "69b9a667f6add019": ["Referencia en ", ["source"]]
+  "69b9a667f6add019": ["Referencia en ", ["source"]],
+  "cdc9a5856c3a0add": "Instalando en segundo plano. Puedes salir de la app; una notificación muestra el progreso.",
+  "5c9d2c228f8bdcc5": "Instalando en segundo plano. Puedes salir de la app, pero vuelve para confirmar la instalación. Activa las notificaciones para ver el progreso.",
+  "735cb08938589f8e": "Instalar la actualización de la app",
+  "c68e08eda0d3135d": "Descargando la actualización de la app",
+  "c5f777d579355d50": "Compilando la actualización de la app",
+  "0a1b8f852207ea64": "Actualizar la app",
+  "f971e692dba2fe25": "Puedes salir de la app. Aparecerá una notificación cuando esté lista para instalar.",
+  "ed960ddf3ecd7735": "La última actualización terminó sin una versión nueva",
+  "7426d845c028b3b2": "Ya tienes la versión de hoy",
+  "54448b766e69bbb6": "Actualizar de nuevo",
+  "099b0a40d4ad17b1": "No se pudo actualizar T3 Code"
 }

@@ -24,6 +24,14 @@ import kotlinx.coroutines.withContext
 class T3NativeControlsModule : Module() {
   private var filePreviewPromise: Promise? = null
 
+  private fun applicationContext(): Context =
+    appContext.reactContext?.applicationContext ?: error("The app is not active.")
+
+  private fun appUpdateState(): Map<String, String?> {
+    val context = applicationContext()
+    return mapOf("readyKey" to AppUpdate.readyKey(context), "skippedKey" to AppUpdate.skippedKey(context))
+  }
+
   @Suppress("TooGenericExceptionCaught") // Clear the pending promise before rethrowing.
   override fun definition() = ModuleDefinition {
     Name("T3NativeControls")
@@ -75,12 +83,34 @@ class T3NativeControlsModule : Module() {
       }
     }
 
-    AsyncFunction("installAndOpenApk") { uri: String, promise: Promise ->
+    AsyncFunction("startApkInstall") { url: String, name: String ->
       val context = appContext.reactContext?.applicationContext ?: error("The app is not active.")
-      val file = File(URI(uri)).canonicalFile
-      require(file.isFile) { "The file is no longer available." }
-      installAndOpenApk(context, file, { appContext.currentActivity }, promise)
+      ApkInstallService.start(context, url, name)
     }
+
+    Events("onAppUpdateChange")
+
+    AsyncFunction("watchAppUpdate") { pollUrl: String, expected: Boolean ->
+      AppUpdate.watch(applicationContext(), pollUrl, expected)
+    }
+
+    AsyncFunction("getAppUpdate").Coroutine { -> withContext(Dispatchers.IO) { appUpdateState() } }
+
+    AsyncFunction("installAppUpdate").Coroutine { ->
+      withContext(Dispatchers.IO) { AppUpdate.install(applicationContext()) }
+    }
+
+    OnStartObserving {
+      AppUpdate.onChange = { sendEvent("onAppUpdateChange", appUpdateState()) }
+    }
+
+    OnStopObserving { AppUpdate.onChange = null }
+
+    OnActivityEntersForeground {
+      appContext.reactContext?.applicationContext?.let(ApkInstall::onAppVisible)
+    }
+
+    OnActivityEntersBackground { ApkInstall.onAppHidden() }
 
     // Off the shared module queue: copying a long video must not hold up other native calls.
     AsyncFunction("saveToMediaLibrary").Coroutine { uri: String, mimeType: String, name: String ->

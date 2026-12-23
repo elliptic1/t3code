@@ -14833,5 +14833,16 @@
   "35191466396e93e0": ["+", ["percent"], " % jetzt"],
   "eb1790e015a8b351": ["+", ["percent"], " % Wird gleich zurückgesetzt"],
   "8e371011c030c973": ["+", ["percent"], " % in ", ["duration"]],
-  "69b9a667f6add019": ["Referenz in ", ["source"]]
+  "69b9a667f6add019": ["Referenz in ", ["source"]],
+  "cdc9a5856c3a0add": "Installation läuft im Hintergrund. Du kannst die App verlassen; eine Benachrichtigung zeigt den Fortschritt.",
+  "5c9d2c228f8bdcc5": "Installation läuft im Hintergrund. Du kannst die App verlassen, musst aber zurückkommen, um die Installation zu bestätigen. Aktiviere Benachrichtigungen, um den Fortschritt zu sehen.",
+  "735cb08938589f8e": "App-Update installieren",
+  "c68e08eda0d3135d": "App-Update wird heruntergeladen",
+  "c5f777d579355d50": "App-Update wird erstellt",
+  "0a1b8f852207ea64": "App aktualisieren",
+  "f971e692dba2fe25": "Du kannst die App verlassen. Eine Benachrichtigung erscheint, sobald das Update installiert werden kann.",
+  "ed960ddf3ecd7735": "Das letzte Update endete ohne neue Version",
+  "7426d845c028b3b2": "Du hast bereits die heutige Version",
+  "54448b766e69bbb6": "Erneut aktualisieren",
+  "099b0a40d4ad17b1": "T3 Code konnte nicht aktualisiert werden"
 }

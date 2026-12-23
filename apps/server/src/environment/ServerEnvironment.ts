@@ -230,6 +230,7 @@ export const make = Effect.gen(function* () {
       connectionProbe: true,
       attachmentUploads: true,
       threadArtifacts: true,
+      ...(serverConfig.appUpdateProject === undefined ? {} : { appUpdate: true }),
       accessTokenRenewal: true,
       sessionKeyPairing: true,
       questionAttachments: true,

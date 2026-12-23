@@ -14557,5 +14557,16 @@
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
   "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
-  "69b9a667f6add019": ["Reference in ", ["source"]]
+  "69b9a667f6add019": ["Reference in ", ["source"]],
+  "cdc9a5856c3a0add": "Installing in the background. You can leave the app; a notification shows progress.",
+  "5c9d2c228f8bdcc5": "Installing in the background. You can leave the app, but come back to confirm the install. Turn on notifications to see progress.",
+  "735cb08938589f8e": "Install the app update",
+  "c68e08eda0d3135d": "Downloading the app update",
+  "c5f777d579355d50": "Building the app update",
+  "0a1b8f852207ea64": "Update the app",
+  "f971e692dba2fe25": "You can leave the app. A notification appears when it is ready to install.",
+  "ed960ddf3ecd7735": "The last update ended without a new version",
+  "7426d845c028b3b2": "You already have today’s version",
+  "54448b766e69bbb6": "Update again",
+  "099b0a40d4ad17b1": "Couldn’t update T3 Code"
 }

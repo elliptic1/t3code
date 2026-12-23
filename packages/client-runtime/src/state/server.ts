@@ -1732,6 +1732,14 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-command:artifacts:CreateDownloadUrl",
       tag: WS_METHODS.artifactsCreateDownloadUrl,
     }),
+    appUpdateLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:app-update:live",
+      tag: WS_METHODS.appUpdateSubscribe,
+    }),
+    startAppUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:app-update:start",
+      tag: WS_METHODS.appUpdateStart,
+    }),
     forkWorkflowsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:fork-workflows:live",
       tag: WS_METHODS.forkWorkflowsSubscribe,

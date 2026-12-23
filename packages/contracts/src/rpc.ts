@@ -10,6 +10,7 @@ import {
   ThreadArtifactResult,
   ThreadArtifactError,
 } from "./threadArtifact.ts";
+import { AppUpdateError, AppUpdateStartResult, AppUpdateState } from "./appUpdate.ts";
 import {
   WorkflowGetInput,
   WorkflowListInput,
@@ -742,6 +743,8 @@ export const WS_METHODS = {
   artifactsDelete: "artifacts.delete",
   artifactsCreateUploadUrl: "artifacts.createUploadUrl",
   artifactsCreateDownloadUrl: "artifacts.createDownloadUrl",
+  appUpdateSubscribe: "appUpdate.subscribe",
+  appUpdateStart: "appUpdate.start",
   forkWorkflowsGet: "forkWorkflows.get",
   forkWorkflowsList: "forkWorkflows.list",
   forkWorkflowsSubscribe: "forkWorkflows.subscribe",
@@ -2709,6 +2712,18 @@ const WsArtifactsCreateDownloadUrlRpc = Rpc.make(WS_METHODS.artifactsCreateDownl
   error: Schema.Union([ThreadArtifactError, EnvironmentAuthorizationError]),
 });
 
+const WsAppUpdateSubscribeRpc = Rpc.make(WS_METHODS.appUpdateSubscribe, {
+  payload: Schema.Struct({}),
+  success: AppUpdateState,
+  stream: true,
+  error: Schema.Union([AppUpdateError, EnvironmentAuthorizationError]),
+});
+const WsAppUpdateStartRpc = Rpc.make(WS_METHODS.appUpdateStart, {
+  payload: Schema.Struct({}),
+  success: AppUpdateStartResult,
+  error: Schema.Union([AppUpdateError, EnvironmentAuthorizationError]),
+});
+
 const WsForkWorkflowsGetRpc = Rpc.make(WS_METHODS.forkWorkflowsGet, {
   payload: WorkflowGetInput,
   success: WorkflowResult,
@@ -2923,6 +2938,11 @@ export const ThreadArtifactRpcGroup = RpcGroup.make(
   WsArtifactsCreateDownloadUrlRpc,
 ).middleware(RpcScopeAuthorization);
 
+export const AppUpdateRpcGroup = RpcGroup.make(
+  WsAppUpdateSubscribeRpc,
+  WsAppUpdateStartRpc,
+).middleware(RpcScopeAuthorization);
+
 export const WsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesSummariesRpc,
@@ -3023,6 +3043,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsArtifactsDeleteRpc,
   WsArtifactsCreateUploadUrlRpc,
   WsArtifactsCreateDownloadUrlRpc,
+  WsAppUpdateSubscribeRpc,
+  WsAppUpdateStartRpc,
   WsForkWorkflowsGetRpc,
   WsForkWorkflowsListRpc,
   WsForkWorkflowsSubscribeRpc,

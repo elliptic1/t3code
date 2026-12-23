@@ -91,6 +91,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.artifactsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.artifactsCreateUploadUrl]: AuthOrchestrationOperateScope,
   [WS_METHODS.artifactsCreateDownloadUrl]: AuthFilesystemReadScope,
+  [WS_METHODS.appUpdateStart]: AuthOrchestrationOperateScope,
   [WS_METHODS.forkWorkflowsCreate]: AuthOrchestrationOperateScope,
   [WS_METHODS.forkWorkflowsControl]: AuthOrchestrationOperateScope,
   // Starts an agent session on this environment that can read its logs and database.

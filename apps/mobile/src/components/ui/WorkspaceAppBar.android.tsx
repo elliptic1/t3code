@@ -13,9 +13,11 @@ import {
 import { Pressable, View } from "react-native";
 
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
+import type { AppBarAction } from "./AppBar.types";
 import { AndroidAnchoredMenu } from "./AndroidAnchoredMenu.android";
 import { AndroidHeaderIconButton } from "./AndroidScreenHeader.android";
 import { AppText } from "./AppText";
+import { IconButton } from "./IconButton";
 import { NativeAppBar } from "./NativeAppBar.android";
 import { useControlTheme } from "./useControlTheme";
 import { useToolbarLayout } from "./useToolbarLayout";
@@ -37,6 +39,8 @@ export interface WorkspaceAppBarProps {
     readonly onOpen: () => void;
     readonly onClose: () => void;
   };
+  /** One button before search. */
+  readonly action?: AppBarAction;
   /** Stays trailing while searching, so it never moves and still narrows the results. */
   readonly filter?: {
     readonly accessibilityLabel: string;
@@ -133,7 +137,7 @@ export function WorkspaceAppBar(props: WorkspaceAppBarProps) {
  */
 function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
   const gt = useGT();
-  const { search, filter } = props;
+  const { action, search, filter } = props;
   const searching = search?.active === true;
   const { colors } = useControlTheme();
   const tint = colors["--color-header-foreground"];
@@ -204,10 +208,12 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
                 </View>
               </RNHostView>
             }
-            // Both slots always exist: Expo UI applies a child insert or removal a frame before the
+            // Every slot always exists: Expo UI applies a child insert or removal a frame before the
             // other children's new props, so changing the slot count drew the wrong glyph mid-switch.
             nativeActions={
               <>
+                {/* Room for the action, which React Native draws over the bar. */}
+                <Box modifiers={[size(action ? ACTION_SIZE : 0, ACTION_SIZE)]} />
                 {/* Not a Compose button: a disabled one would stay in the accessibility tree unnamed. */}
                 <Box contentAlignment="center" modifiers={[size(ACTION_SIZE, ACTION_SIZE)]}>
                   <Icon source={SEARCH_ICON} size={24} tint={search ? tint : "transparent"} />
@@ -222,6 +228,26 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
               </>
             }
           />
+          {action ? (
+            <View
+              className="absolute items-center justify-center"
+              style={{
+                right: ACTION_END_INSET + ACTION_SIZE * 2,
+                top: (height - ACTION_SIZE) / 2,
+                width: ACTION_SIZE,
+                height: ACTION_SIZE,
+              }}
+            >
+              <IconButton
+                accessibilityLabel={action.accessibilityLabel}
+                disabled={action.disabled}
+                icon={action.icon}
+                onPress={action.onPress}
+                tintColorClassName="accent-header-foreground"
+                variant={action.prominent ? "primary" : "standard"}
+              />
+            </View>
+          ) : null}
           {search ? (
             <Pressable
               accessibilityLabel={search.accessibilityLabel}

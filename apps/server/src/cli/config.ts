@@ -137,6 +137,10 @@ const EnvServerConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
+  appUpdateProject: Config.NonEmptyString("T3CODE_APP_UPDATE_PROJECT").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
   lan: Config.Boolean("T3CODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
@@ -487,6 +491,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     staticDir,
     devUrl,
     ...(devAuthToken === undefined ? {} : { devAuthToken }),
+    ...(env.appUpdateProject === undefined ? {} : { appUpdateProject: env.appUpdateProject }),
     devAllowedOrigins: env.devAllowedOrigins,
     noBrowser,
     startupPresentation,

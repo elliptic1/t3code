@@ -1021,6 +1021,7 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerAttachmentUploadRoute,
     ServerHttp.layerArtifactUploadRoute,
     ServerHttp.layerArtifactDownloadRoute,
+    ServerHttp.layerAppUpdateRoute,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,

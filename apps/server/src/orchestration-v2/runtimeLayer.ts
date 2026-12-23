@@ -1,3 +1,4 @@
+import * as AppUpdateService from "../appUpdate/AppUpdateService.ts";
 import * as ThreadArtifactService from "../artifacts/ThreadArtifactService.ts";
 import * as WorkflowService from "../workflows/WorkflowService.ts";
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
@@ -449,6 +450,15 @@ export const layerProduction = Layer.mergeAll(
   layerManagedProjectFoldersProvided,
   layerThreadLaunchProvided,
   ThreadArtifactService.layer,
+  AppUpdateService.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        ThreadArtifactService.layer,
+        layerThreadLaunchProvided,
+        layerThreadManagementProvided,
+      ),
+    ),
+  ),
   WorkflowService.layer.pipe(Layer.provide(layerThreadManagementProvided)),
   layerThreadImportProvided,
   layerScheduledTaskProvided,

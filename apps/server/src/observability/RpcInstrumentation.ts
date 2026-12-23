@@ -128,6 +128,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.artifactsDelete]: "artifacts",
   [WS_METHODS.artifactsCreateUploadUrl]: "artifacts",
   [WS_METHODS.artifactsCreateDownloadUrl]: "artifacts",
+  [WS_METHODS.appUpdateSubscribe]: "artifacts",
+  [WS_METHODS.appUpdateStart]: "artifacts",
   [WS_METHODS.forkWorkflowsGet]: "orchestration",
   [WS_METHODS.forkWorkflowsList]: "orchestration",
   [WS_METHODS.forkWorkflowsSubscribe]: "orchestration",

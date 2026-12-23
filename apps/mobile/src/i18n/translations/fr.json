@@ -14845,5 +14845,16 @@
   "35191466396e93e0": ["+", ["percent"], " % maintenant"],
   "eb1790e015a8b351": ["+", ["percent"], " % Réinitialisation imminente"],
   "8e371011c030c973": ["+", ["percent"], " % dans ", ["duration"]],
-  "69b9a667f6add019": ["Référence dans ", ["source"]]
+  "69b9a667f6add019": ["Référence dans ", ["source"]],
+  "cdc9a5856c3a0add": "Installation en arrière-plan. Vous pouvez quitter l’application ; une notification affiche la progression.",
+  "5c9d2c228f8bdcc5": "Installation en arrière-plan. Vous pouvez quitter l’application, mais revenez confirmer l’installation. Activez les notifications pour suivre la progression.",
+  "735cb08938589f8e": "Installer la mise à jour de l’app",
+  "c68e08eda0d3135d": "Téléchargement de la mise à jour de l’app",
+  "c5f777d579355d50": "Compilation de la mise à jour de l’app",
+  "0a1b8f852207ea64": "Mettre à jour l’app",
+  "f971e692dba2fe25": "Vous pouvez quitter l’app. Une notification s’affichera quand la mise à jour sera prête à installer.",
+  "ed960ddf3ecd7735": "La dernière mise à jour s’est terminée sans nouvelle version",
+  "7426d845c028b3b2": "Vous avez déjà la version du jour",
+  "54448b766e69bbb6": "Mettre à jour à nouveau",
+  "099b0a40d4ad17b1": "Impossible de mettre à jour T3 Code"
 }

@@ -87,4 +87,5 @@ export * from "./clientRpcPermissions.ts";
 export * from "./watchCompanion.ts";
 export * from "./forkWorkflow.ts";
 export * from "./threadArtifact.ts";
+export * from "./appUpdate.ts";
 export * from "./readAloud.ts";

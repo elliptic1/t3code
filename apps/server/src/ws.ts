@@ -1,4 +1,5 @@
 import * as ArtifactRpc from "./artifacts/rpc.ts";
+import * as AppUpdateRpc from "./appUpdate/rpc.ts";
 import * as ForkWorkflows from "./workflows/WorkflowService.ts";
 import * as VoiceHistory from "./voice/history.ts";
 import { createVoiceSession } from "./voice/session.ts";
@@ -1305,8 +1306,12 @@ const ARTIFACT_WS_RPC_TAGS = [
   WS_METHODS.artifactsCreateDownloadUrl,
 ] as const;
 
+// Served by AppUpdateRpc.layer.
+const APP_UPDATE_WS_RPC_TAGS = [WS_METHODS.appUpdateSubscribe, WS_METHODS.appUpdateStart] as const;
+
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ARTIFACT_WS_RPC_TAGS,
+  ...APP_UPDATE_WS_RPC_TAGS,
   ...SERVER_CONFIG_WS_RPC_TAGS,
   ...SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
   ...AUTH_ACCESS_WS_RPC_TAGS,
@@ -1317,6 +1322,7 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
 ]);
 type ExtractedWsRpcTag =
   | (typeof ARTIFACT_WS_RPC_TAGS)[number]
+  | (typeof APP_UPDATE_WS_RPC_TAGS)[number]
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
   | (typeof SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS)[number]
   | (typeof AUTH_ACCESS_WS_RPC_TAGS)[number]
@@ -3376,6 +3382,7 @@ const layerWsRpc = (
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
     ArtifactRpc.layer,
+    AppUpdateRpc.layer,
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;
