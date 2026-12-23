@@ -812,7 +812,6 @@ export async function moveThread(input: Thread, direction: ThreadMoveDestination
     threads: appAtomRegistry.get(steadyNavigationThreadShellsAtom),
     section,
     now: nowIso,
-    agentsShelf: false,
   });
   const assignments = createThreadMovePlanner({
     allThreads: shells,

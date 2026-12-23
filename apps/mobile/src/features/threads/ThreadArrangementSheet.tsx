@@ -11,6 +11,7 @@ import {
   threadListInboxReturns,
 } from "@t3tools/client-runtime/state/thread-list";
 import {
+  belongsInStartedByAgents,
   sortInboxThreadsByReturn,
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
@@ -223,7 +224,13 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
     const active = getThreadListOrderedSection({ ...shared, section: "active" });
     const visible = new Set([...pinned, ...active].map(keyOf));
     const parked = threads.filter(
-      (thread) => thread.archivedAt === null && !visible.has(keyOf(thread)),
+      (thread) =>
+        thread.archivedAt === null &&
+        !visible.has(keyOf(thread)) &&
+        // Threads in the Started by agents shelf have no order to arrange.
+        (thread.settledOverride === "settled" ||
+          effectiveSnoozed(thread, { now }) ||
+          !belongsInStartedByAgents(thread)),
     );
     return {
       pinned,

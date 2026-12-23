@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
+  belongsInStartedByAgents,
   sortInboxThreadsByReturn,
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
@@ -235,8 +236,6 @@ export function ThreadArrangementSheet() {
 
   const sections = useMemo(() => {
     const shared = {
-      // No agents shelf here yet, so these threads stay in the list.
-      agentsShelf: false,
       threads,
       now,
       pendingOrder,
@@ -245,7 +244,13 @@ export function ThreadArrangementSheet() {
     const active = getThreadListOrderedSection({ ...shared, section: "active" });
     const visible = new Set([...pinned, ...active].map(keyOf));
     const parked = threads.filter(
-      (thread) => thread.archivedAt === null && !visible.has(keyOf(thread)),
+      (thread) =>
+        thread.archivedAt === null &&
+        !visible.has(keyOf(thread)) &&
+        // Threads in the Started by agents shelf have no order to arrange.
+        (thread.settledOverride === "settled" ||
+          effectiveSnoozed(thread, { now }) ||
+          !belongsInStartedByAgents(thread)),
     );
     return {
       pinned,

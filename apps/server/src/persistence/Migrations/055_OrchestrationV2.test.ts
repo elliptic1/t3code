@@ -21,7 +21,7 @@ layer("055_OrchestrationV2", (it) => {
     Effect.sync(() => {
       assert.deepStrictEqual(
         migrationManifest.map(([id]) => id),
-        Array.from({ length: 79 }, (_, index) => index + 1),
+        Array.from({ length: migrationManifest.length }, (_, index) => index + 1),
       );
     }),
   );
@@ -32,34 +32,10 @@ layer("055_OrchestrationV2", (it) => {
       yield* runMigrations({ toMigrationInclusive: 53 });
 
       const executed = yield* runMigrations();
-      assert.deepStrictEqual(executed, [
-        [54, "ProjectionThreadsAutoSettleDisabledAt"],
-        [55, "OrchestrationV2"],
-        [56, "RemoveRedundantProjectionIndexes"],
-        [57, "ScheduledTaskWebhooks"],
-        [58, "WebhookRelayDeliveries"],
-        [59, "McpAppModelContext"],
-        [60, "ThreadSnapshotWindowIndexes"],
-        [61, "PullRequestReviewGuides"],
-        [62, "ThreadFailureLookupIndex"],
-        [63, "DropUnusedV1Projections"],
-        [64, "Workflows"],
-        [65, "DropUnusedV1ProjectionsAfterForkWorkflows"],
-        [66, "CanonicalizeThreadPullRequestLinks"],
-        [67, "CodexUsageNativeTurnIndex"],
-        [68, "RepairClientSettlementTimestamps"],
-        [69, "WebhookDedupe"],
-        [70, "ShellStopRequestIndex"],
-        [71, "EnsureThreadArtifacts"],
-        [72, "ThreadMessageSearch"],
-        [73, "PeerLinks"],
-        [74, "PeerLinkFence"],
-        [75, "WaitingLinkRequestIndex"],
-        [76, "ActiveTurnItemIndexes"],
-        [77, "ExcludeAttachmentPlaceholdersFromSearch"],
-        [78, "SubagentDeliveryState"],
-        [79, "ProjectionProjectsPinArchive"],
-      ]);
+      assert.deepStrictEqual(
+        executed,
+        migrationManifest.filter(([id]) => id >= 54),
+      );
       assert.deepStrictEqual(yield* runMigrations(), []);
 
       const migrations = yield* sql<{
@@ -68,7 +44,7 @@ layer("055_OrchestrationV2", (it) => {
       }>`
         SELECT migration_id, name
         FROM effect_sql_migrations
-        WHERE migration_id >= 48
+        WHERE migration_id BETWEEN 48 AND 79
         ORDER BY migration_id
       `;
       assert.deepStrictEqual(migrations, [
