@@ -1,10 +1,8 @@
-import {
-  ProjectId,
-  ProviderInstanceId,
-  type ModelSelection,
-  type ServerSettings,
-} from "@t3tools/contracts";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { describe, expect, it } from "@effect/vitest";
 import {
   configuredDefaultModelSelection,

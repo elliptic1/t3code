@@ -5,7 +5,7 @@ import {
   ClientLogUploadError,
   type ClientLogUploadInput,
   type ClientLogUploadResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/clientLogs";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

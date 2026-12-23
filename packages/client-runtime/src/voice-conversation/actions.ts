@@ -3,12 +3,12 @@ import {
   MessageId,
   ProjectId,
   ThreadId,
-  WS_METHODS,
-  ORCHESTRATION_V2_WS_METHODS,
   type EnvironmentId,
-  type ModelSelection,
-  type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import type { VoiceAction } from "@t3tools/client-runtime/voice-conversation";
 import {
   createEnvironmentRpcCommand,
@@ -20,10 +20,10 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { readCustomModelEntries } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { AsyncResult } from "effect/reactivity";
-import type { AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { EnvironmentProject, EnvironmentThreadShell } from "../state/shell.ts";
-import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { createServerEnvironmentAtoms } from "../state/server.ts";
 import type { createProjectEnvironmentAtoms } from "../state/projects.ts";
 import type { createThreadEnvironmentAtoms } from "../state/threads.ts";

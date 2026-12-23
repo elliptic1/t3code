@@ -1,3 +1,5 @@
+import * as Option from "effect/Option";
+import Constants from "expo-constants";
 import { m as resolveCopy } from "../../i18n/messages";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { msg, useGT, useMessages } from "gt-react-native";
@@ -10,12 +12,11 @@ import {
   hostFreezeNotice,
 } from "@t3tools/client-runtime/connection";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
-import * as Option from "effect/Option";
-import Constants from "expo-constants";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 

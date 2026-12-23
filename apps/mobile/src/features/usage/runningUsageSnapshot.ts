@@ -2,7 +2,8 @@ import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ServerConfig } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { threadModelUsageSnapshot } from "../threads/threadModelUsage";
 import type { RunningUsageReading } from "./runningUsage";
 

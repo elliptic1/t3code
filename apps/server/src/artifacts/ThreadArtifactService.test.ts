@@ -3,15 +3,14 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import {
-  ThreadId,
-  THREAD_ARTIFACT_MAX_BYTES,
-  ThreadArtifactRpcGroup,
-  WS_METHODS,
   AuthFilesystemReadScope,
   AuthOrchestrationReadScope,
   AuthOrchestrationOperateScope,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadArtifactRpcGroup, WS_METHODS } from "@t3tools/contracts/rpc";
+import { THREAD_ARTIFACT_MAX_BYTES } from "@t3tools/contracts/threadArtifact";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -22,7 +21,9 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as RpcTest from "effect/rpc/RpcTest";
-import { HttpBody, HttpClient, HttpRouter } from "effect/http";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as ServerConfig from "../config.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as Persistence from "../persistence/Sqlite.ts";

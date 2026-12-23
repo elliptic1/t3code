@@ -1,7 +1,9 @@
 import { msg } from "gt-react-native";
 import { m as resolveCopy } from "../../i18n/messages";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
-import type { EnvironmentId, ModelSelection, ServerConfig } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import {
   collectLimitAccounts,
   collectLimitPools,

@@ -1,6 +1,6 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- fork test that predates the rule; stubs native modules with no in-memory equivalent.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts/voice";
 import { connectPcmSocket } from "./pcmSocket";
 const mocks = vi.hoisted(() => ({
   stop: vi.fn(),

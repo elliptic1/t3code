@@ -2,7 +2,7 @@ import { msg } from "gt-react";
 import { T } from "gt-react";
 import { m as resolveCopy } from "../i18n/messages";
 /* oxlint-disable t3code/no-unreasoned-state-sync, react/set-state-in-effect, t3code/no-manual-memo -- these effects run the live voice session: microphone, WebRTC, and speech playback outside React */
-import { ThreadId, type EnvironmentId } from "@t3tools/contracts";
+import { ThreadId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import { startVoiceAgentConversation } from "@t3tools/client-runtime/voice-conversation/agent";

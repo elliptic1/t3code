@@ -1,4 +1,5 @@
-import { belongsToAnotherThread, type EnvironmentId } from "@t3tools/contracts";
+import { belongsToAnotherThread } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { mSource, msg, type M } from "gt-i18n";
 
 import type { EnvironmentThreadShell } from "./models.ts";

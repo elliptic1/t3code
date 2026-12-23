@@ -1,14 +1,12 @@
 import { expect, it } from "@effect/vitest";
+import { CommandId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   APK_WORKFLOW_STAGES,
-  CommandId,
-  RunId,
-  ThreadId,
   WorkflowId,
   type Workflow,
   type WorkflowCreateInput,
-  type OrchestrationV2Run,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorkflow";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";

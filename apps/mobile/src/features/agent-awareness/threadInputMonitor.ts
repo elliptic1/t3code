@@ -1,6 +1,7 @@
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Option from "effect/Option";
-import { AuthOrchestrationOperateScope, sessionGrantsScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, sessionGrantsScope } from "@t3tools/contracts/auth";
 import { environmentSession } from "../../state/session";
 import { AppState } from "react-native";
 import { environmentCatalog } from "../../connection/catalog";

@@ -85,6 +85,7 @@ function harness(
             ]),
           listForUser: unused,
           getForUser: unused,
+          getWithAllocationForUser: unused,
           findActiveManagedForEnvironment: unused,
           setHoldWebhooksWhileOffline: unused,
           updateLiveActivityPreference: unused,

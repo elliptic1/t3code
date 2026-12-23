@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts/voice";
 import {
   selectVoiceProvider,
   selectVoiceTransport,

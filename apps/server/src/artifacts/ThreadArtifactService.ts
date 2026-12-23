@@ -1,3 +1,4 @@
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   THREAD_ARTIFACT_MAX_BYTES,
   ThreadArtifact,
@@ -7,8 +8,7 @@ import {
   type ThreadArtifactRenameInput,
   type ThreadArtifactChangeInput,
   type ThreadArtifactListResult,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadArtifact";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";

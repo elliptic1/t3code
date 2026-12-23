@@ -1,6 +1,6 @@
 import { msg } from "gt-react";
 import { m as resolveCopy } from "../i18n/messages";
-import type { VoiceSessionConnection } from "@t3tools/contracts";
+import type { VoiceSessionConnection } from "@t3tools/contracts/voice";
 
 export async function connectPcmSocket(input: {
   connection: VoiceSessionConnection;

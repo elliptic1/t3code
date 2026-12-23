@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts/voice";
 import { connectVoice } from "./connection";
 
 const track = { enabled: true, stop: vi.fn() };

@@ -1,12 +1,7 @@
 import { expect, it } from "@effect/vitest";
-import {
-  CommandId,
-  EnvironmentId,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-  WorkflowId,
-} from "@t3tools/contracts";
+import { CommandId, EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { WorkflowId } from "@t3tools/contracts/forkWorkflow";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";

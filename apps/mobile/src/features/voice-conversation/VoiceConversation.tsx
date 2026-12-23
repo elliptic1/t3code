@@ -28,7 +28,8 @@ import { useNavigation, type NavigationState } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { randomUUID } from "expo-crypto";
 import Constants from "expo-constants";
-import { VOICE_HISTORY_LINES, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { VOICE_HISTORY_LINES } from "@t3tools/contracts/voice";
 import {
   createVoiceHistorySync,
   updateVoiceTranscript,

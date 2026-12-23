@@ -1,7 +1,7 @@
 import { msg } from "gt-react-native";
 import { m as resolveCopy } from "../../i18n/messages";
 import { AudioContext, AudioRecorder, type AudioBufferSourceNode } from "react-native-audio-api";
-import type { VoiceSessionConnection } from "@t3tools/contracts";
+import type { VoiceSessionConnection } from "@t3tools/contracts/voice";
 
 type PcmSocketInput = {
   connection: VoiceSessionConnection;

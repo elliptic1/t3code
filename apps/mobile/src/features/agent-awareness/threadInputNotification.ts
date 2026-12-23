@@ -1,12 +1,8 @@
 import { msg } from "gt-react-native";
 import { m as resolveCopy } from "../../i18n/messages";
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
-import type {
-  EnvironmentId,
-  ThreadId,
-  RuntimeRequestId,
-  ProviderApprovalDecision,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId, RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 
 export interface ThreadInputNotification {
   readonly key: string;

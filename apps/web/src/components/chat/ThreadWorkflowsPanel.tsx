@@ -4,16 +4,14 @@ import { m as resolveCopy } from "../../i18n/messages";
 /* oxlint-disable react/no-array-index-key -- Stage order is immutable for the lifetime of a workflow, so indices are stable keys. */
 import { randomUUID } from "../../lib/utils";
 import { useAtomValue } from "@effect/atom-react";
+import { CommandId, type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   APK_WORKFLOW_STAGES,
-  CommandId,
   WorkflowId,
   workflowControls,
-  type EnvironmentId,
-  type ThreadId,
   type ForkWorkflowSummary,
   type WorkflowControlInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorkflow";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

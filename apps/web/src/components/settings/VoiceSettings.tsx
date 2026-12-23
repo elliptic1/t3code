@@ -2,7 +2,7 @@ import { msg } from "gt-react";
 import { T } from "gt-react";
 import { m as resolveCopy } from "../../i18n/messages";
 import { useRef } from "react";
-import { VOICE_CONNECTION_PRESETS, type VoiceConnectionSettings } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS, type VoiceConnectionSettings } from "@t3tools/contracts/voice";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import {
   useScopedSettings,

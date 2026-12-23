@@ -1,11 +1,8 @@
+import { CommandId, MessageId, RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  CommandId,
-  MessageId,
-  RunId,
   Workflow,
   ForkWorkflowSummary,
   WorkflowError,
-  type ThreadId,
   type WorkflowId,
   WorkflowCreateInput,
   WorkflowControlInput,
@@ -13,7 +10,7 @@ import {
   type WorkflowResult,
   type WorkflowListResult,
   type WorkflowClaimResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkWorkflow";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

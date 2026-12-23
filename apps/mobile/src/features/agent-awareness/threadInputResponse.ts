@@ -1,6 +1,6 @@
 import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
 import { createRuntimeCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { EnvironmentId, ThreadId, RuntimeRequestId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { connectionAtomRuntime } from "../../connection/runtime";

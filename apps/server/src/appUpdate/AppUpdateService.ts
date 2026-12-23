@@ -1,13 +1,12 @@
 import {
   APP_UPDATE_THREAD_PREFIX,
   AppUpdateError,
-  CommandId,
   isAppUpdateThreadId,
-  ThreadId,
   type AppUpdateDownload,
   type AppUpdateState,
-  type ThreadArtifact,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/appUpdate";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadArtifact } from "@t3tools/contracts/threadArtifact";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";

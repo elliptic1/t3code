@@ -1,6 +1,6 @@
 import { msg } from "gt-i18n";
 import { mSource } from "gt-i18n";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
 
 import type { EnvironmentPresentation } from "./presentation.ts";

@@ -1,7 +1,8 @@
 import { msg } from "gt-i18n";
 import { mSource } from "gt-i18n";
 import * as Schema from "effect/Schema";
-import { ModelSelection, TrimmedNonEmptyString } from "@t3tools/contracts";
+import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 const text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(16000));
 export const VoiceAction = Schema.Union([

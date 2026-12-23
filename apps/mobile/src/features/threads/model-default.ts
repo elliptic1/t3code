@@ -1,10 +1,7 @@
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import type {
-  ModelSelection,
-  ProjectId,
-  ServerSettings,
-  ServerSettingsPatch,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
 
 export function configuredDefaultModelSelection(
   settings: ServerSettings,

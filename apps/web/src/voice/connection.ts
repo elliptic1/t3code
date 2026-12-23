@@ -1,7 +1,7 @@
 import { msg } from "gt-react";
 import { m as resolveCopy } from "../i18n/messages";
 import { voiceSessionConfiguration } from "@t3tools/client-runtime/voice-conversation/session";
-import type { VoiceSessionConnection } from "@t3tools/contracts";
+import type { VoiceSessionConnection } from "@t3tools/contracts/voice";
 import {
   createVoiceConversationController,
   type VoiceAction,

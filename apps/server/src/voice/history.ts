@@ -3,7 +3,7 @@ import {
   VoiceSessionError,
   VOICE_HISTORY_LINES,
   type VoiceTranscriptLine,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/voice";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

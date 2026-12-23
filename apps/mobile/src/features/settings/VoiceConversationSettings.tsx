@@ -3,11 +3,8 @@ import { T } from "gt-react-native";
 import { m as resolveCopy } from "../../i18n/messages";
 import { useState } from "react";
 import { Switch, TextInput, View } from "react-native";
-import {
-  VOICE_CONNECTION_PRESETS,
-  type VoiceConnectionSettings,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { VOICE_CONNECTION_PRESETS, type VoiceConnectionSettings } from "@t3tools/contracts/voice";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";

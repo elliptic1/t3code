@@ -1,4 +1,4 @@
-import type { AppUpdateState } from "@t3tools/contracts";
+import type { AppUpdateState } from "@t3tools/contracts/appUpdate";
 
 /** Builds this phone has already fetched, by `AppUpdateBuild.key`. */
 export interface DownloadedAppUpdate {

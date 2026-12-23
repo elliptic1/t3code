@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { VOICE_CONNECTION_PRESETS, type VoiceTranscriptLine } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS, type VoiceTranscriptLine } from "@t3tools/contracts/voice";
 import {
   createVoiceHistorySync,
   updateVoiceTranscript,

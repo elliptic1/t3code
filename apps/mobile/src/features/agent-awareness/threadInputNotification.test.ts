@@ -3,7 +3,7 @@ import type {
   PendingThreadRequests,
   ThreadPendingUserInput,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { EnvironmentId, ThreadId, RuntimeRequestId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import { threadInputNotifications, threadInputResponse } from "./threadInputNotification";
 
 const thread = {

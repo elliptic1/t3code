@@ -1,4 +1,4 @@
-import { AppUpdateRpcGroup, WS_METHODS } from "@t3tools/contracts";
+import { AppUpdateRpcGroup, WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import { RpcInstrumentation } from "../observability/RpcInstrumentation.ts";
 import * as AppUpdate from "./AppUpdateService.ts";

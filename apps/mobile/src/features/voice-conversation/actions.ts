@@ -1,5 +1,5 @@
 import { randomUUID } from "expo-crypto";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { createVoiceActionBindings } from "@t3tools/client-runtime/voice-conversation/actions";
 export { voiceResult } from "@t3tools/client-runtime/voice-conversation/actions";
 import { connectionAtomRuntime } from "../../connection/runtime";

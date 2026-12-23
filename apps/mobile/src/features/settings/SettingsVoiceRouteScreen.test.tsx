@@ -1,8 +1,8 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- fork test that predates the rule; stubs native modules with no in-memory equivalent.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 const harness = vi.hoisted(() => ({

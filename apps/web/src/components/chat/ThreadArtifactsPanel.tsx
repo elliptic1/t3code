@@ -3,12 +3,8 @@ import { T, useMessages } from "gt-react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { m as resolveCopy } from "../../i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  THREAD_ARTIFACT_MAX_BYTES,
-  type EnvironmentId,
-  type ThreadId,
-  type ThreadArtifact,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { THREAD_ARTIFACT_MAX_BYTES, type ThreadArtifact } from "@t3tools/contracts/threadArtifact";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useEffect, useRef, useState } from "react";

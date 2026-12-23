@@ -1,6 +1,7 @@
 import { msg } from "gt-react";
 import { m as resolveCopy } from "../i18n/messages";
-import { type DesktopUpdateState, ProviderInstanceId } from "@t3tools/contracts";
+import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useNavigate } from "@tanstack/react-router";
 import { isElectron } from "../env";
 import { ensureLocalApi } from "../localApi";

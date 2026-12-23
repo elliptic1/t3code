@@ -27,12 +27,12 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  WatchCompanionRequest,
   OrchestrationV2RpcSchemas,
   ORCHESTRATION_V2_WS_METHODS,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { WatchCompanionRequest } from "@t3tools/contracts/watchCompanion";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

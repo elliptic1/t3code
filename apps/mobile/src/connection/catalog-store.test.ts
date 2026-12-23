@@ -3,7 +3,7 @@ import { vi } from "vite-plus/test";
 vi.mock("expo-secure-store", () => ({}));
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   BearerConnectionTarget,
   BearerConnectionProfile,

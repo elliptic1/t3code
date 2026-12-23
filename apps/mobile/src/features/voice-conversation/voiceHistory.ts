@@ -1,5 +1,5 @@
-import type { VoiceTranscriptLine } from "@t3tools/contracts";
-import { VOICE_HISTORY_LINES } from "@t3tools/contracts";
+import type { VoiceTranscriptLine } from "@t3tools/contracts/voice";
+import { VOICE_HISTORY_LINES } from "@t3tools/contracts/voice";
 
 /**
  * Mirrors the phone's recent voice transcript to the paired Wear watch over the

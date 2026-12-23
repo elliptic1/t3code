@@ -4,7 +4,7 @@ import {
   acquireVoiceInputSession,
   releaseVoiceInputSession,
 } from "@t3tools/client-runtime/voice-input";
-import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts/voice";
 import { connectNativeVoice } from "./nativeSession";
 const mocks = vi.hoisted(() => ({
   permission: vi.fn(),

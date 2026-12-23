@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { collectLimitAccounts, collectLimitPools } from "@t3tools/shared/usageLimits";
 
 import { environmentPresentations } from "../../state/presentation";

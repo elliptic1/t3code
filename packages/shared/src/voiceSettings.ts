@@ -3,7 +3,7 @@ import {
   type VoiceConnectionProfile,
   type VoiceConnectionSettings,
   type VoiceProviderId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/voice";
 
 export function voiceProviderId(settings: VoiceConnectionSettings): VoiceProviderId {
   if (settings.provider) return settings.provider;

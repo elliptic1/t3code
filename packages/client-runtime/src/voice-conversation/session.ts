@@ -5,7 +5,7 @@ import {
   VOICE_HISTORY_LINES,
   type VoiceTranscriptLine,
   type VoiceSessionConnection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/voice";
 import { voiceInstructions, voiceTools } from "./tools.ts";
 
 export interface VoiceHistoryLine {

@@ -1,8 +1,8 @@
+import { GripHorizontal, PanelRightIcon, PictureInPicture2, XIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
-import type { ScopedThreadRef } from "@t3tools/contracts";
-import { GripHorizontal, PanelRightIcon, PictureInPicture2, XIcon } from "lucide-react";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { previewPdfAssetUrl } from "@t3tools/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import {

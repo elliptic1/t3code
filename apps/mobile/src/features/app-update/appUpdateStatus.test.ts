@@ -1,4 +1,5 @@
-import { ThreadId, type AppUpdateState } from "@t3tools/contracts";
+import type { AppUpdateState } from "@t3tools/contracts/appUpdate";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "vite-plus/test";
 
 import { appUpdateStatus } from "./appUpdateStatus";

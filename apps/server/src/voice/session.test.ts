@@ -1,7 +1,7 @@
 import { describe, expect, vi } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts";
+import { VOICE_CONNECTION_PRESETS } from "@t3tools/contracts/voice";
 import { createVoiceSession, validateVoiceConnection } from "./session.ts";
 
 describe("voice session credentials", () => {
