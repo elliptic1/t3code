@@ -235,6 +235,8 @@ export function ThreadArrangementSheet() {
 
   const sections = useMemo(() => {
     const shared = {
+      // No agents shelf here yet, so these threads stay in the list.
+      agentsShelf: false,
       threads,
       now,
       pendingOrder,

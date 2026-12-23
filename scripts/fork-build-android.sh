@@ -38,7 +38,7 @@ fi
 (cd apps/mobile/android && ./gradlew :app:assembleRelease \
   -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false \
   -Pandroid.enableShrinkResourcesInReleaseBuilds=false \
-  '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m' --max-workers=2 --no-daemon)
+  '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m' --max-workers=2 --no-daemon)
 apk="$PWD/apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
 apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
 if ! "$apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $expected_cert"; then
