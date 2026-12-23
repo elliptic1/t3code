@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
-import { runMigrations } from "../Migrations.ts";
+import { migrationManifest, runMigrations } from "../Migrations.ts";
 import dropUnusedV1Projections from "./063_DropUnusedV1Projections.ts";
 import workflows from "./063_Workflows.ts";
 
@@ -50,24 +50,10 @@ it.effect.each(["Workflows", "DropUnusedV1Projections"] as const)(
       yield* sql`INSERT INTO effect_sql_migrations (migration_id, name, created_at)
         VALUES (63, ${legacyName}, CURRENT_TIMESTAMP)`;
 
-      assert.deepEqual(yield* runMigrations(), [
-        [64, "Workflows"],
-        [65, "DropUnusedV1ProjectionsAfterForkWorkflows"],
-        [66, "CanonicalizeThreadPullRequestLinks"],
-        [67, "CodexUsageNativeTurnIndex"],
-        [68, "RepairClientSettlementTimestamps"],
-        [69, "WebhookDedupe"],
-        [70, "ShellStopRequestIndex"],
-        [71, "EnsureThreadArtifacts"],
-        [72, "ThreadMessageSearch"],
-        [73, "PeerLinks"],
-        [74, "PeerLinkFence"],
-        [75, "WaitingLinkRequestIndex"],
-        [76, "ActiveTurnItemIndexes"],
-        [77, "ExcludeAttachmentPlaceholdersFromSearch"],
-        [78, "SubagentDeliveryState"],
-        [79, "ProjectionProjectsPinArchive"],
-      ]);
+      assert.deepEqual(
+        yield* runMigrations(),
+        migrationManifest.filter(([id]) => id >= 64),
+      );
       const tables = yield* sql<{ name: string }>`SELECT name FROM sqlite_master
         WHERE type = 'table' AND name IN ('workflows', 'workflow_commands') ORDER BY name`;
       assert.deepEqual(

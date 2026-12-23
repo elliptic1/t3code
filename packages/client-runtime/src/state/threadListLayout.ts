@@ -435,8 +435,6 @@ export function getThreadListOrderedSection(input: {
   readonly now: string;
   readonly delegatedUnderParent?: ReadonlySet<string>;
   readonly queuedThreadKeys?: ReadonlySet<string>;
-  /** False for a client that lists agent-started threads with the rest. */
-  readonly agentsShelf?: boolean;
 }): EnvironmentThreadShell[] {
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
   const visible = filterVisibleThreadListThreads(input.threads, {
@@ -452,8 +450,7 @@ export function getThreadListOrderedSection(input: {
         snoozed,
         settled,
         pinned: thread.pinnedAt != null,
-        startedByAgents:
-          input.agentsShelf !== false && !thread.group && belongsInStartedByAgents(thread),
+        startedByAgents: !thread.group && belongsInStartedByAgents(thread),
       }) === input.section
     );
   });
@@ -1316,8 +1313,6 @@ export function buildThreadListItems(input: {
   readonly isWorking?: (thread: EnvironmentThreadShell) => boolean;
   readonly inboxReturnAt?: (thread: EnvironmentThreadShell) => number | undefined;
   readonly agentsShelfExpanded?: boolean;
-  /** False for a client that lists agent-started threads with the rest. */
-  readonly agentsShelf?: boolean;
   readonly snoozedShelfExpanded?: boolean;
   readonly settledShelfExpanded?: boolean;
   readonly selectedThreadKey?: string | null;
@@ -1359,7 +1354,7 @@ export function buildThreadListItems(input: {
     sortActiveBySend: projectFolders !== null,
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,
-    isStartedByAgents: input.agentsShelf === false ? undefined : belongsInStartedByAgents,
+    isStartedByAgents: belongsInStartedByAgents,
     sortSettled: sortSettledThreadsReusingLast,
     sortSections: sortSectionsReusingLast,
   });

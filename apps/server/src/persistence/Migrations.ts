@@ -519,6 +519,7 @@ const migrationEntries = [
     () => import("./Migrations/177_ProviderAutoUpdateReleases.ts"),
   ],
   [181, "ScheduledTaskCreatedFrom", () => import("./Migrations/178_ScheduledTaskCreatedFrom.ts")],
+  [182, "ContextHandoffWindowIndex", () => import("./Migrations/179_ContextHandoffWindowIndex.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -612,13 +613,26 @@ const isMigrationNameCompatible = (id: number, expected: string, recorded: strin
   (id === 63 && expected === "DropUnusedV1Projections" && recorded === "Workflows") ||
   (recorded !== undefined && manifestNames.get(forkIdForUpstream(id)) === recorded);
 
+// The ledger as the two fork repairs below leave it, so the history guard, which also runs before
+// them and on read-only databases, accepts exactly what they fix. Keep the three in step.
+function repairedForkHistory(recorded: ReadonlyArray<MigrationRow>): ReadonlyArray<MigrationRow> {
+  return recorded.flatMap((row) => {
+    if (row.id === 61 && row.name === "Workflows")
+      return [{ id: 61, name: "PullRequestReviewGuides" }];
+    if (row.id === 62 && (row.name === "Workflows" || row.name === "ThreadArtifacts"))
+      return [{ id: 62, name: "ThreadFailureLookupIndex" }];
+    return row.id === 64 && row.name === "EnsureThreadArtifacts" ? [] : [row];
+  });
+}
+
 // Earlier fork builds assigned workflows ids that upstream later used for other tables.
-// Repair only these known collisions before the general migration-history guard runs.
+// Migration 64 creates any workflow table that is missing.
 const reconcileForkWorkflowMigration = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const tables = yield* sql`SELECT name FROM sqlite_master
-    WHERE type = 'table' AND name IN ('effect_sql_migrations', 'workflows', 'workflow_commands')`;
-  if (tables.length !== 3) return;
+  const ledger = yield* sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
+  `;
+  if (ledger.length === 0) return;
   const collisions = yield* sql<{ migration_id: number }>`SELECT migration_id
     FROM effect_sql_migrations WHERE name = 'Workflows' AND migration_id IN (61, 62)`;
   if (collisions.length === 0) return;
@@ -775,8 +789,9 @@ export function checkMigrationHistory(
   }
 
   // Preview ids move before the migrator skips everything up to the highest recorded id.
+  const repaired = repairedForkHistory(recorded);
   const history =
-    throughId < FIRST_V2_MIGRATION_ID ? recorded : reconciledV2PreviewHistory(recorded);
+    throughId < FIRST_V2_MIGRATION_ID ? repaired : reconciledV2PreviewHistory(repaired);
   if (history === null) {
     return {
       reason:
@@ -794,7 +809,7 @@ export function checkMigrationHistory(
       };
     }
   }
-  return { history, latest, preview: history !== recorded };
+  return { history, latest, preview: history !== repaired };
 }
 
 export const checkMigrations = Effect.fn("checkMigrations")(function* (throughId?: number) {
