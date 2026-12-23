@@ -83,7 +83,7 @@ internal object AppUpdate {
   fun install(context: Context) {
     val file = readyFile(context)
     check(readyKey(context) != null) { "The update is no longer available." }
-    ApkInstall.commit(context, file, "T3 Code", confirmed = true)
+    ApkInstall.commit(context, file, "T3 Code", appUpdate = true)
   }
 
   /** Returns whether to try again later. */

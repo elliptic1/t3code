@@ -214,15 +214,17 @@ internal object ApkInstall {
   }
 
   @Suppress("TooGenericExceptionCaught") // Abandon the session before rethrowing.
-  fun commit(context: Context, file: File, name: String, confirmed: Boolean = false) {
+  fun commit(context: Context, file: File, name: String, appUpdate: Boolean = false) {
     val updatesSelf =
       context.packageManager.getPackageArchiveInfo(file.path, 0)?.packageName == context.packageName
     val installer = context.packageManager.packageInstaller
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
     // Updating T3 Code closes it, so ask first while someone is using it, unless they just chose to.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (confirmed || !(updatesSelf && appVisible))) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (appUpdate || !(updatesSelf && appVisible))) {
       params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
     }
+    // Android then refuses any other package, and checks the signature against the installed app.
+    if (appUpdate) params.setAppPackageName(context.packageName)
     val sessionId = installer.createSession(params)
     try {
       installer.openSession(sessionId).use { session ->
