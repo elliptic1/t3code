@@ -47,7 +47,13 @@ vi.mock("../../state/use-remote-environment-registry", () => ({
 }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: () => {} }));
 vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => async () => {} }));
-vi.mock("../../state/session", () => ({ useEnvironmentScope: () => true }));
+vi.mock("../../state/session", () => ({
+  readEnvironmentScope: () => true,
+  useEnvironmentScope: () => true,
+  useEnvironmentScopeDenied: () => false,
+}));
+vi.mock("../home/useThreadListActions", () => ({ useThreadListActions: () => ({}) }));
+vi.mock("./CustomSnoozeSheet", () => ({ CustomSnoozeSheet: () => null }));
 vi.mock("../../components/ui/AppBar", () => ({
   AppBar: (props: AppBarProps) => {
     harness.appBar = props;

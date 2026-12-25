@@ -77,30 +77,23 @@ function VoiceSettings({ target }: { target: SettingsTarget }) {
       setMessage(
         error instanceof Error ? error.message : resolveCopy(msg("Could not save voice settings.")),
       );
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
   const save = async () => {
     if (saving) return;
     setSaving(true);
     setMessage("");
+    const { apiKey, ...connection } = draft;
+    const patch = {
+      ...(instructionsChanged ? { voiceInstructions: instructions.trim() } : {}),
+      voiceConnection: {
+        ...connection,
+        apiKey: keyChanged ? apiKey : target.serverConfig.settings.voiceConnection.apiKey,
+      },
+    };
     try {
-      const { apiKey, ...connection } = draft;
-      voiceResult(
-        await update({
-          environmentId: target.environmentId,
-          input: {
-            patch: {
-              ...(instructionsChanged ? { voiceInstructions: instructions.trim() } : {}),
-              voiceConnection: {
-                ...connection,
-                apiKey: keyChanged ? apiKey : target.serverConfig.settings.voiceConnection.apiKey,
-              },
-            },
-          },
-        }),
-      );
+      voiceResult(await update({ environmentId: target.environmentId, input: { patch } }));
       setDraft((current) => ({ ...current, apiKey: "" }));
       setKeyChanged(false);
       setInstructionsChanged(false);
@@ -109,9 +102,8 @@ function VoiceSettings({ target }: { target: SettingsTarget }) {
       setMessage(
         error instanceof Error ? error.message : resolveCopy(msg("Could not save voice settings.")),
       );
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
   return (
     <View className="gap-3 pt-4">

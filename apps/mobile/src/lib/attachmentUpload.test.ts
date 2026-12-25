@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   connectionResult: vi.fn(),
   runAtomCommand: vi.fn(),
   readAtom: vi.fn(),
+  preparedConnection: Symbol("prepared-connection"),
   upload: vi.fn(),
   writeFile: vi.fn(),
   deleteFile: vi.fn(),
@@ -85,6 +86,7 @@ vi.mock("../state/attachments", async () => {
 
 vi.mock("../state/session", () => ({
   readEnvironmentScope: () => mocks.canOperate,
+  environmentSession: { preparedConnectionValueAtom: () => mocks.preparedConnection },
 }));
 
 // Cuts the expo-crypto -> react-native import chain out of the test graph.
@@ -217,7 +219,11 @@ describe("prepareTurnAttachments", () => {
     mocks.deleteFile.mockReset();
     mocks.readBase64.mockReset();
     mocks.readBase64.mockResolvedValue("YWJj");
-    mocks.readAtom.mockReturnValue(Option.none());
+    mocks.readAtom.mockImplementation((atom) =>
+      atom === mocks.preparedConnection
+        ? Option.some({ httpBaseUrl: "https://environment.example/" })
+        : Option.none(),
+    );
     mocks.connectionResult.mockReset();
     mocks.connectionResult.mockResolvedValue({
       _tag: "Success",

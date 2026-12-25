@@ -714,11 +714,17 @@ describe("mobile task permissions", () => {
     mounted.onSelectUserInputOption(requestId, state.question, "TypeScript");
     state.answer.mockRejectedValueOnce(new Error("Connection interrupted"));
     await mounted.onSubmitUserInput();
-    await mounted.onSubmitUserInput();
-    expect(state.answer).toHaveBeenCalledTimes(2);
     expect(useSelectedThreadRequests().activePendingUserInputAnswers).toEqual({
       language: "TypeScript",
     });
+    await mounted.onSubmitUserInput();
+    expect(state.answer).toHaveBeenCalledTimes(2);
+    expect(state.answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({ answers: { language: "TypeScript" } }),
+      }),
+    );
+    expect(useSelectedThreadRequests().activePendingUserInputAnswers).toBeNull();
   });
 
   it("does not submit an obsolete form after its request was answered on another device", async () => {

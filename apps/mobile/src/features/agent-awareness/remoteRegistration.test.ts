@@ -49,6 +49,7 @@ import { Platform } from "react-native";
 
 vi.mock("./androidNotifications", () => ({
   supportsAndroidAgentNotifications: vi.fn(() => true),
+  supportsAndroidUsageResetReminders: vi.fn(() => false),
   configureAndroidAgentNotifications: vi.fn(),
   clearAndroidAgentNotifications: vi.fn(),
 }));

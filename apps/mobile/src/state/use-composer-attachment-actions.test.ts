@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("react", () => ({ useRef: (value: unknown) => ({ current: value }) }));
+vi.mock("gt-react-native", async (importOriginal) => {
+  const gt = await importOriginal<typeof import("gt-react-native")>();
+  return { ...gt, useMessages: () => gt.mSource };
+});
 vi.mock("../components/ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("../lib/composerImages", () => ({
   pickComposerMedia: mocks.pickComposerMedia,
@@ -18,14 +22,10 @@ vi.mock("./use-composer-drafts", () => ({
   appendComposerDraftAttachments: vi.fn(async () => 0),
   captureComposerDraftInsertion: vi.fn(() => ({})),
   countComposerDraftAttachmentsAfterSelection: vi.fn(() => 0),
-  getComposerDraftSnapshot: vi.fn(),
+  getComposerDraftSnapshot: () => ({ text: "" }),
 }));
-vi.mock("./composerDraftOperations", () => ({
-  startComposerDraftOperation: () => ({
-    signal: new AbortController().signal,
-    finish: () => {},
-  }),
-}));
+vi.mock("./preferences", () => ({ loadResizeImageAttachments: async () => true }));
+vi.mock("./queued-run-edit", () => ({ getQueuedRunEdit: () => null }));
 
 import { useComposerAttachmentActions } from "./use-composer-attachment-actions";
 

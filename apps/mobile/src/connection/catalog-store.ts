@@ -41,11 +41,14 @@ function catalogError(operation: keyof typeof CATALOG_ERROR_MESSAGES, cause: unk
 }
 
 const ConnectionCatalogDocumentJson = Schema.fromJsonString(ConnectionCatalogDocument);
-const decodeConnectionCatalogDocument = Schema.decodeEffect(ConnectionCatalogDocumentJson);
+const decodeJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeConnectionCatalogDocument = Schema.decodeUnknownEffect(ConnectionCatalogDocument);
 const encodeConnectionCatalogDocument = Schema.encodeEffect(ConnectionCatalogDocumentJson);
 
-const decodeCatalog = Effect.fn("mobile.connectionStorage.decodeCatalog")(function* (raw: string) {
-  return yield* decodeConnectionCatalogDocument(raw).pipe(
+const decodeCatalog = Effect.fn("mobile.connectionStorage.decodeCatalog")(function* (
+  document: unknown,
+) {
+  return yield* decodeConnectionCatalogDocument(document).pipe(
     Effect.mapError((cause) => catalogError("decode", cause)),
   );
 });
@@ -76,19 +79,21 @@ export const make = Effect.fn("mobile.connectionStorage.makeCatalogStore")(funct
   const state = yield* Ref.make<Option.Option<ConnectionCatalogDocumentType>>(Option.none());
   const lock = yield* Semaphore.make(1);
 
-  const loadLegacyCatalog = Effect.fn("mobile.connectionStorage.loadLegacyCatalog")(function* () {
+  const loadLegacyCatalog = Effect.fn("mobile.connectionStorage.loadLegacyCatalog")(function* (
+    corruptCatalog?: ConnectionTransientError,
+  ) {
     const legacyRaw = yield* getItem(LEGACY_CONNECTIONS_KEY);
-    const catalog =
-      legacyRaw === null || legacyRaw.trim() === ""
-        ? EMPTY_CONNECTION_CATALOG_DOCUMENT
-        : yield* migrateLegacyConnectionCatalog(legacyRaw).pipe(
-            Effect.mapError((cause) => catalogError("migrate", cause)),
-          );
-    if (legacyRaw !== null && legacyRaw.trim() !== "") {
-      const encoded = yield* encodeCatalog(catalog);
-      yield* setItem(CONNECTION_CATALOG_KEY, encoded);
-      yield* deleteItem(LEGACY_CONNECTIONS_KEY);
+    if (legacyRaw === null || legacyRaw.trim() === "") {
+      if (corruptCatalog) return yield* corruptCatalog;
+      return EMPTY_CONNECTION_CATALOG_DOCUMENT;
     }
+    const catalog = yield* migrateLegacyConnectionCatalog(legacyRaw).pipe(
+      Effect.mapError((cause) => catalogError("migrate", cause)),
+    );
+    if (corruptCatalog && catalog.targets.length === 0) return yield* corruptCatalog;
+    const encoded = yield* encodeCatalog(catalog);
+    yield* setItem(CONNECTION_CATALOG_KEY, encoded);
+    yield* deleteItem(LEGACY_CONNECTIONS_KEY);
     return catalog;
   });
 
@@ -98,13 +103,16 @@ export const make = Effect.fn("mobile.connectionStorage.makeCatalogStore")(funct
       return cached.value;
     }
     const raw = yield* getItem(CONNECTION_CATALOG_KEY);
-    let catalog: ConnectionCatalogDocumentType;
-    if (raw !== null && raw.trim() !== "") {
-      // A newer build or a temporary keystore problem must never erase saved pairings.
-      catalog = yield* decodeCatalog(raw);
-    } else {
-      catalog = yield* loadLegacyCatalog();
-    }
+    // A catalog written by a newer build must survive an older client reading it.
+    const catalog =
+      raw === null || raw.trim() === ""
+        ? yield* loadLegacyCatalog()
+        : yield* decodeJson(raw).pipe(
+            Effect.matchEffect({
+              onFailure: (cause) => loadLegacyCatalog(catalogError("decode", cause)),
+              onSuccess: decodeCatalog,
+            }),
+          );
     yield* Ref.set(state, Option.some(catalog));
     return catalog;
   });

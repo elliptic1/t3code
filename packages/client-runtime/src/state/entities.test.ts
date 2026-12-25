@@ -9,6 +9,7 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
+import * as NodeAssert from "node:assert/strict";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -29,9 +30,17 @@ describe("V2 client presentation", () => {
     let changes = 0;
     for (let ms = -1_000; ms <= 2 * 60 * 60 * 1_000; ms += 250) {
       const shown = workingDurationShownMs(ms);
-      expect(formatWorkingDurationLabel(shown)).toBe(formatWorkingDurationLabel(ms));
+      NodeAssert.strictEqual(
+        formatWorkingDurationLabel(shown),
+        formatWorkingDurationLabel(ms),
+        `at ${ms}ms`,
+      );
       const labelChanged = formatWorkingDurationLabel(ms) !== formatWorkingDurationLabel(ms - 250);
-      expect(shown !== workingDurationShownMs(ms - 250)).toBe(labelChanged);
+      NodeAssert.strictEqual(
+        shown !== workingDurationShownMs(ms - 250),
+        labelChanged,
+        `at ${ms}ms`,
+      );
       if (labelChanged) changes++;
     }
     // Each second up to 59s, then each minute up to 2h 0m.
