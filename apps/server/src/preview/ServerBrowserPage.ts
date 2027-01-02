@@ -1517,10 +1517,44 @@ const forgetPassword = async (page: Page, password: string) => {
   }
 };
 
+/** Types a one-time code. Sites with a box for each digit move on by themselves, so it is typed key by key. */
+const enterCode = async (page: Page, login: { origin: string; code: string }, deadline: number) => {
+  const asking = async () =>
+    (await loginForms(page)).find((form) => form.code && form.origin === login.origin);
+  const form = await asking();
+  if (!form) return { step: "code" } as const;
+  let sent = false;
+  try {
+    const field = (await form.handle.getProperties()).get("code")?.asElement();
+    const timeout = Math.max(1, deadline - Date.now());
+    await field?.fill("", { timeout });
+    await field?.focus();
+    await page.keyboard.type(login.code, { delay: 40 });
+    sent = true;
+    // A page that sends a full code by itself has left already.
+    await field?.press("Enter", { timeout: 1_000, noWaitAfter: true });
+  } catch {
+    if (!sent) return { step: "code" } as const;
+  }
+  let goneSince: number | null = null;
+  const refusedAt = Math.min(deadline, Date.now() + LOGIN_REFUSED_MS * 3);
+  while (!page.isClosed()) {
+    if (await asking()) {
+      goneSince = null;
+      if (Date.now() >= refusedAt) return { step: "code" } as const;
+    } else {
+      goneSince ??= Date.now();
+      if (Date.now() - goneSince >= LOGIN_GONE_MS || Date.now() >= deadline) break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
+  }
+  return { step: "submitted" } as const;
+};
+
 /**
- * Types a login into the page and sends it. Only a form at `login.origin` ever gets it, on every
- * step: a page that moves elsewhere halfway does not. Playwright's errors quote what was typed, so
- * none of them leave this function.
+ * Types a login, or the code the site asks for after it, into the page and sends it. Only a form
+ * at `login.origin` ever gets it, on every step: a page that moves elsewhere halfway does not.
+ * Playwright's errors quote what was typed, so none of them leave this function.
  */
 export const signIn = async (
   page: Page,
@@ -1539,6 +1573,7 @@ export const signIn = async (
       await pause();
     }
   }
+  if ("code" in login) return enterCode(page, login, deadline);
   let sentUsername = false;
   let sentPassword = false;
   let goneSince: number | null = null;

@@ -32,6 +32,11 @@ export class LoginVault extends Context.Service<
     readonly available: Effect.Effect<boolean>;
     /** The newest login saved for exactly this origin. */
     readonly find: (origin: string) => Effect.Effect<Option.Option<SiteLogin>, LoginVaultError>;
+    /** The code an authenticator app would show now, if the vault holds its secret for this login. */
+    readonly code: (
+      origin: string,
+      username: string,
+    ) => Effect.Effect<Option.Option<string>, LoginVaultError>;
     /** Saves a login, replacing the one this origin already has for the same username. */
     readonly save: (origin: string, login: SiteLogin) => Effect.Effect<void, LoginVaultError>;
   }
@@ -45,6 +50,11 @@ const VaultItems = Schema.fromJsonString(
       enabled: Schema.Boolean,
       updatedAt: Schema.String,
       loginUris: Schema.optional(Schema.Array(Schema.Struct({ uri: Schema.String }))),
+      modules: Schema.optional(
+        Schema.Array(
+          Schema.Struct({ kind: Schema.String, configured: Schema.optional(Schema.Boolean) }),
+        ),
+      ),
     }),
   ),
 );
@@ -54,6 +64,9 @@ const decodeAdded = Schema.decodeUnknownEffect(
 );
 const VAULT_ITEM_ID = /^[0-9a-f-]{36}$/;
 const TIMEOUT = "10 seconds";
+
+const hasCode = (item: (typeof VaultItems)["Type"][number]) =>
+  item.modules?.some(({ kind, configured }) => kind === "totp" && configured === true) === true;
 
 const originOf = (uri: string) => {
   try {
@@ -145,7 +158,10 @@ const make = Effect.gen(function* () {
   });
 
   // OpenKeylet hides values it injects from the command's output, but not from an extra pipe.
-  const read = Effect.fn("LoginVault.read")(function* (id: string) {
+  const read = Effect.fn("LoginVault.read")(function* (
+    id: string,
+    secret: "password" | "totp" = "password",
+  ) {
     const failed = new LoginVaultError({ step: "read" });
     // The template only names the item. Linux cannot reopen a child's stdin socket as a file.
     const template = yield* fileSystem
@@ -154,7 +170,7 @@ const make = Effect.gen(function* () {
     yield* fileSystem
       .writeFileString(
         template,
-        `T3_LOGIN_USERNAME={{openkeylet:${id}/username}}\nT3_LOGIN_PASSWORD={{openkeylet:${id}/password}}\n`,
+        `T3_LOGIN_USERNAME={{openkeylet:${id}/username}}\nT3_LOGIN_PASSWORD={{openkeylet:${id}/${secret}}}\n`,
       )
       .pipe(Effect.mapError(() => failed));
     const answer = yield* run(
@@ -182,6 +198,15 @@ const make = Effect.gen(function* () {
       const [newest] = yield* itemsFor(origin);
       return newest === undefined ? Option.none() : Option.some(yield* read(newest.id));
     }),
+    code: Effect.fn("LoginVault.code")(function* (origin, username) {
+      if (Option.isNone(yield* binary)) return Option.none();
+      for (const item of (yield* itemsFor(origin)).filter(hasCode)) {
+        const answer = yield* read(item.id, "totp");
+        if (answer.username === username && /^\d{6,8}$/.test(answer.password))
+          return Option.some(answer.password);
+      }
+      return Option.none();
+    }),
     save: Effect.fn("LoginVault.save")(function* (origin, login) {
       const failed = new LoginVaultError({ step: "save" });
       // OpenKeylet reads a login as three lines.
@@ -204,7 +229,8 @@ const make = Effect.gen(function* () {
         yield* run("save", ["vault", "trash", added.id]).pipe(Effect.ignore);
         return yield* failed;
       }
-      for (const item of older) {
+      // An older item can hold the only copy of the authenticator secret, so that one stays.
+      for (const item of older.filter((candidate) => !hasCode(candidate))) {
         const previous = yield* read(item.id).pipe(Effect.option);
         if (Option.isSome(previous) && previous.value.username === login.username)
           yield* run("save", ["vault", "trash", item.id]).pipe(Effect.ignore({ log: true }));

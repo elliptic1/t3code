@@ -69,7 +69,7 @@ const RequestBrowserHelpTool = Tool.make("request_browser_help", {
 const SignInTool = Tool.make("sign_in", {
   ...shared,
   description:
-    "Sign in on a `preview_*` tab that shows a login form. Uses the login the user saved for that site, else shows them a private card, types the login into the page and sends it. You never see it. Call it as soon as a page needs a login: never type one yourself, ask for one in chat or use `request_secret` for it. A code or captcha that follows is handed to the user too. If it returns `waiting`, end your turn: a message starts you again.",
+    "Sign in on a `preview_*` tab that shows a login form. Uses the login the user saved for that site, else shows them a private card, types the login into the page and sends it. You never see it. Call it as soon as a page needs a login: never type one yourself, ask for one in chat or use `request_secret` for it. If that saved login holds its authenticator secret, the code that follows is filled in as well. Any other code or a captcha is handed to the user. If it returns `waiting`, end your turn: a message starts you again.",
   parameters: OrchestratorMcpSignInInput,
   success: OrchestratorMcpSignInResult,
   dependencies: [

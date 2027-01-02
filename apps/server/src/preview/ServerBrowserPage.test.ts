@@ -276,6 +276,29 @@ describe("server browser element refs", () => {
       await page.goto("https://shop.test/join");
       expect(await ServerBrowserPage.signIn(page, {}, 1_500)).toEqual({ step: "missing" });
     });
+
+    it("types a one-time code, also into a box per digit, and only on its own origin", async () => {
+      const one = `<input name="code" autocomplete="one-time-code">`;
+      const box = `<input name="d" aria-label="Verification code digit" maxlength="1" size="1" oninput="this.nextElementSibling?.focus()">`;
+      const posts = await serve({
+        "GET https://shop.test/one": form("/done", one),
+        "GET https://shop.test/six": form("/done", box.repeat(6)),
+        "GET https://shop.test/wrong": `<form onsubmit="return false">${one}<button>Go</button></form>`,
+      });
+      const code = { login: { origin: "https://shop.test", code: "012345" } };
+      for (const path of ["one", "six"]) {
+        await page.goto(`https://shop.test/${path}`);
+        expect(await ServerBrowserPage.signIn(page, code, 15_000)).toEqual({ step: "submitted" });
+      }
+      expect(posts.map((post) => post.body)).toEqual(["code=012345", "d=0&d=1&d=2&d=3&d=4&d=5"]);
+      await page.goto("https://shop.test/wrong");
+      expect(await ServerBrowserPage.signIn(page, code, 2_000)).toEqual({ step: "code" });
+      await page.goto("https://shop.test/one");
+      const elsewhere = { login: { origin: "https://evil.test", code: "012345" } };
+      expect(await ServerBrowserPage.signIn(page, elsewhere, 5_000)).toEqual({ step: "code" });
+      expect(await page.locator("[name=code]").inputValue()).toBe("");
+      expect(posts).toHaveLength(2);
+    });
   });
 
   it("fills a large page's tree with the same lines a full read has", async () => {
