@@ -70,7 +70,7 @@
       element.getBoundingClientRect().height > 40,
   );
   // Enter sends a real form. A button is needed only where the page wired up its own.
-  const last = password ?? username;
+  const last = password ?? code ?? username;
   const form = last?.form ?? null;
   const sends = (element) => element.type === "submit" || element.type === "image";
   const scope = all.filter((element) => shown(element) && (form === null || element.form === form));
@@ -80,7 +80,9 @@
       : (scope.find(
           (element) =>
             element.localName === "button" &&
-            /^(log ?in|sign ?in|continue|next|submit)$/i.test((element.textContent ?? "").trim()),
+            /^(log ?in|sign ?in|continue|next|submit|(verify|confirm|submit)( code)?)$/i.test(
+              (element.textContent ?? "").trim(),
+            ),
         ) ?? null);
   return { username, password, code: password === null ? code : null, challenge, button };
 })();

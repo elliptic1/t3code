@@ -1517,29 +1517,67 @@ const forgetPassword = async (page: Page, password: string) => {
   }
 };
 
-/** Types a one-time code. Sites with a box for each digit move on by themselves, so it is typed key by key. */
+interface CodeInput {
+  readonly type: string;
+  readonly maxLength: number;
+  readonly form: CodeInputs | null;
+  readonly getRootNode: () => CodeInputs;
+}
+interface CodeInputs {
+  readonly querySelectorAll: (selector: "input") => Iterable<CodeInput>;
+}
+
+/** The fields a code goes into: one for all of it, or a box for each digit. */
+const codeInputs = (first: CodeInput) =>
+  first.maxLength !== 1
+    ? [first]
+    : Array.from((first.form ?? first.getRootNode()).querySelectorAll("input")).filter(
+        (input) => input.maxLength === 1 && input.type !== "hidden",
+      );
+
+/**
+ * Fills in a one-time code and sends it. It is written into the form's own elements, never typed
+ * with the keyboard, which would follow the focus to another frame or to the next page.
+ */
 const enterCode = async (page: Page, login: { origin: string; code: string }, deadline: number) => {
-  const asking = async () =>
-    (await loginForms(page)).find((form) => form.code && form.origin === login.origin);
-  const form = await asking();
+  const asking = (forms: Awaited<ReturnType<typeof loginForms>>) =>
+    forms.find((form) => form.code && form.origin === login.origin);
+  const form = asking(await loginForms(page));
   if (!form) return { step: "code" } as const;
-  let sent = false;
+  let filled = false;
   try {
     const field = (await form.handle.getProperties()).get("code")?.asElement();
-    const timeout = Math.max(1, deadline - Date.now());
-    await field?.fill("", { timeout });
-    await field?.focus();
-    await page.keyboard.type(login.code, { delay: 40 });
-    sent = true;
+    if (!field) return { step: "code" } as const;
+    const list = await field.evaluateHandle(codeInputs);
+    const inputs = [...(await list.getProperties()).values()].flatMap((input) => {
+      const element = input.asElement();
+      return element ? [element] : [];
+    });
+    const parts = inputs.length === 1 ? [login.code] : login.code.split("");
+    if (inputs.length !== parts.length) return { step: "code" } as const;
+    for (const [index, part] of parts.entries())
+      await inputs[index]!.fill(part, { timeout: Math.max(1, deadline - Date.now()) });
+    filled = true;
     // A page that sends a full code by itself has left already.
-    await field?.press("Enter", { timeout: 1_000, noWaitAfter: true });
+    await inputs.at(-1)!.press("Enter", { timeout: 1_000, noWaitAfter: true });
   } catch {
-    if (!sent) return { step: "code" } as const;
+    if (!filled) return { step: "code" } as const;
   }
   let goneSince: number | null = null;
+  let pressAt: number | null = Date.now() + LOGIN_GONE_MS;
   const refusedAt = Math.min(deadline, Date.now() + LOGIN_REFUSED_MS * 3);
   while (!page.isClosed()) {
-    if (await asking()) {
+    const forms = await loginForms(page);
+    if (forms.some((candidate) => candidate.challenge)) return { step: "challenge" } as const;
+    const still = asking(forms);
+    if (still && pressAt !== null && Date.now() >= pressAt) {
+      // Enter did nothing, so the page listens to its own button only.
+      pressAt = null;
+      const button = (await still.handle.getProperties()).get("button")?.asElement();
+      await button?.click({ timeout: 1_000, noWaitAfter: true }).catch(Function.constVoid);
+    }
+    // Back at the password, or a code wanted elsewhere, is not in either.
+    if (forms.some((candidate) => candidate.code || candidate.password)) {
       goneSince = null;
       if (Date.now() >= refusedAt) return { step: "code" } as const;
     } else {

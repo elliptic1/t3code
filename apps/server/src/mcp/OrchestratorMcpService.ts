@@ -2446,6 +2446,7 @@ const make = Effect.gen(function* () {
       username = "",
     ) {
       if (step === "submitted") return { status: "submitted" as const };
+      let handover = step;
       if (step === "code") {
         // Read only now: a code is good for half a minute, and the password step can take longer.
         const code = yield* vault.code(origin, username).pipe(
@@ -2455,12 +2456,13 @@ const make = Effect.gen(function* () {
         if (Option.isSome(code)) {
           const answer = yield* page.run({ origin, code: code.value });
           if (answer.step === "submitted") return { status: "submitted" as const };
+          if (answer.step === "challenge") handover = "challenge";
         }
       }
       return yield* askInBrowser(
         scope,
         run,
-        { tabId: input.tabId, site, reason: SIGN_IN_TAKE_OVER_REASON[step] },
+        { tabId: input.tabId, site, reason: SIGN_IN_TAKE_OVER_REASON[handover] },
         page.handoff,
       );
     });
