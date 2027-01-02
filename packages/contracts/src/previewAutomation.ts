@@ -459,11 +459,10 @@ export type PreviewAutomationHandoffInput = typeof PreviewAutomationHandoffInput
 
 /** Server-internal, never an agent's input. Without `login` it only says where the login form is. */
 export interface PreviewAutomationSignInInput {
-  readonly login?: {
-    readonly origin: string;
-    readonly username: string;
-    readonly password: string;
-  };
+  readonly login?: { readonly origin: string } & (
+    | { readonly username: string; readonly password: string }
+    | { readonly code: string }
+  );
 }
 /**
  * `submitted`: the form is gone. `refused`: it is still there, now emptied. `code`: the site wants

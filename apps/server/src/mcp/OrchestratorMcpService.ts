@@ -2441,21 +2441,41 @@ const make = Effect.gen(function* () {
             Effect.tapError((error) => Effect.logWarning(error.message)),
             Effect.orElseSucceed(() => Option.none<LoginVault.SiteLogin>()),
           );
-    const finish = (step: "submitted" | "code" | "challenge" | "missing") =>
-      step === "submitted"
-        ? Effect.succeed({ status: "submitted" as const })
-        : askInBrowser(
-            scope,
-            run,
-            { tabId: input.tabId, site, reason: SIGN_IN_TAKE_OVER_REASON[step] },
-            page.handoff,
-          );
+    const finish = Effect.fn("OrchestratorMcpService.signInOnPage.finish")(function* (
+      step: "submitted" | "code" | "challenge" | "missing",
+      username = "",
+    ) {
+      if (step === "submitted") return { status: "submitted" as const };
+      let handover = step;
+      if (step === "code") {
+        // Read only now: a code is good for half a minute, and the password step can take longer.
+        const code = yield* vault.code(origin, username).pipe(
+          Effect.tapError((error) => Effect.logWarning(error.message)),
+          Effect.orElseSucceed(() => Option.none<string>()),
+        );
+        if (Option.isSome(code)) {
+          const answer = yield* page.run({ origin, code: code.value });
+          if (answer.step === "submitted") return { status: "submitted" as const };
+          if (answer.step === "challenge") handover = "challenge";
+        }
+      }
+      return yield* askInBrowser(
+        scope,
+        run,
+        { tabId: input.tabId, site, reason: SIGN_IN_TAKE_OVER_REASON[handover] },
+        page.handoff,
+      );
+    });
     let refused: "saved" | "typed" | undefined;
     if (Option.isSome(saved)) {
       const { step } = yield* page.run({ origin, ...saved.value });
       if (step === "form") return { status: "no_login_form" as const, origin };
       if (step !== "refused")
-        return { status: (yield* finish(step)).status, origin, usedSavedLogin: true };
+        return {
+          status: (yield* finish(step, saved.value.username)).status,
+          origin,
+          usedSavedLogin: true,
+        };
       refused = "saved";
     }
     for (let attempt = 0; attempt < SIGN_IN_ATTEMPTS; attempt += 1) {
@@ -2518,7 +2538,7 @@ const make = Effect.gen(function* () {
           : false;
       if (step === "form") return { status: "no_login_form" as const, origin };
       return {
-        status: (yield* finish(step)).status,
+        status: (yield* finish(step, login.username)).status,
         origin,
         ...(choice?.remember === true ? { savedForNextTime } : {}),
       };

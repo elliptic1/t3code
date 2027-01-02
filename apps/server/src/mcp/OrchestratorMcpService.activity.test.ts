@@ -33,6 +33,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -1634,12 +1635,15 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
             if (login === undefined)
               return { step: "form", origin: "https://shop.test", asksUsername: true } as const;
             typed.push(login);
-            return { step: login.password === "old" ? "refused" : "submitted" } as const;
+            return {
+              step: "password" in login && login.password === "old" ? "refused" : "submitted",
+            } as const;
           }),
         handoff: { begin: Effect.void, end: Effect.void },
         vault: {
           available: Effect.succeed(true),
           find: () => Effect.succeedSome({ username: "ada@shop.test", password: "old" }),
+          code: () => Effect.succeedNone,
           save: (origin, login) => Effect.sync(() => void kept.push({ origin, ...login })),
         },
       };
@@ -1689,6 +1693,74 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
         signIn: { refused: "saved" },
         fields: [{ placeholder: "a•••@shop.test", optional: true }, { name: "password" }],
       });
+    }),
+  );
+
+  it.effect("signIn answers the site's code step from the vault without asking anyone", () =>
+    Effect.gen(function* () {
+      const dispatched: Array<OrchestrationV2ServerCommand> = [];
+      const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
+      const projection = makeProjection(shell, {
+        runs: [
+          makeRun({
+            id: activeRunId,
+            ordinal: 1,
+            status: "running",
+            rootNodeId: NodeId.make("node-mcp-sign-in-code"),
+            activeAttemptId: RunAttemptId.make("attempt-mcp-sign-in-code"),
+          }),
+        ],
+      });
+      const origin = "https://shop.test";
+      const typed: Array<unknown> = [];
+      const asked: Array<unknown> = [];
+      const result = yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        return yield* service.signIn(
+          makeScope(),
+          { tabId: "tab-1", reason: "To read orders." },
+          {
+            run: (login) =>
+              Effect.sync(() => {
+                if (login === undefined)
+                  return { step: "form", origin, asksUsername: true } as const;
+                typed.push(login);
+                return { step: "code" in login ? "submitted" : "code" } as const;
+              }),
+            handoff: { begin: Effect.void, end: Effect.void },
+            vault: {
+              available: Effect.succeed(true),
+              find: () => Effect.succeedSome({ username: "ada", password: "pw" }),
+              code: (...of) =>
+                Effect.sync(() => {
+                  asked.push([...of, typed.length]);
+                  return Option.some("012345");
+                }),
+              save: () => Effect.void,
+            },
+          },
+        );
+      }).pipe(
+        Effect.provide(
+          layerService({
+            getThreadRecords: () => Effect.succeed(projection),
+            getThreadShell: () => Effect.succeed(shell),
+            dispatch: (command) =>
+              Effect.sync(() => {
+                dispatched.push(command);
+                return emptyDispatchResult;
+              }),
+          }),
+        ),
+      );
+      expect(result).toMatchObject({ status: "submitted", origin, usedSavedLogin: true });
+      // Read once, after the password went in.
+      expect(asked).toEqual([[origin, "ada", 1]]);
+      expect(typed).toEqual([
+        { origin, username: "ada", password: "pw" },
+        { origin, code: "012345" },
+      ]);
+      expect(dispatched).toEqual([]);
     }),
   );
 

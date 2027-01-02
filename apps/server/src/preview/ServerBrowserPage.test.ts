@@ -276,6 +276,69 @@ describe("server browser element refs", () => {
       await page.goto("https://shop.test/join");
       expect(await ServerBrowserPage.signIn(page, {}, 1_500)).toEqual({ step: "missing" });
     });
+
+    it("types a one-time code, also into a box per digit, and only on its own origin", async () => {
+      const one = `<input name="code" autocomplete="one-time-code">`;
+      const box = `<input name="d" aria-label="Verification code digit" maxlength="1" size="1" oninput="this.nextElementSibling?.focus()">`;
+      const posts = await serve({
+        "GET https://shop.test/one": form("/done", one),
+        "GET https://shop.test/six": form("/done", box.repeat(6)),
+        "GET https://shop.test/wrong": `<form onsubmit="return false">${one}<button>Go</button></form>`,
+      });
+      const code = { login: { origin: "https://shop.test", code: "012345" } };
+      for (const path of ["one", "six"]) {
+        await page.goto(`https://shop.test/${path}`);
+        expect(await ServerBrowserPage.signIn(page, code, 15_000)).toEqual({ step: "submitted" });
+      }
+      expect(posts.map((post) => post.body)).toEqual(["code=012345", "d=0&d=1&d=2&d=3&d=4&d=5"]);
+      await page.goto("https://shop.test/wrong");
+      expect(await ServerBrowserPage.signIn(page, code, 2_000)).toEqual({ step: "code" });
+      await page.goto("https://shop.test/one");
+      const elsewhere = { login: { origin: "https://evil.test", code: "012345" } };
+      expect(await ServerBrowserPage.signIn(page, elsewhere, 5_000)).toEqual({ step: "code" });
+      expect(await page.locator("[name=code]").inputValue()).toBe("");
+      expect(posts).toHaveLength(2);
+    });
+
+    it("presses the page's own button when Enter does not send the code", async () => {
+      await serve({
+        "GET https://shop.test/code": `<input name="otp"><button type="button"
+          onclick="if (document.querySelector('input').value === '012345') document.body.textContent = 'Welcome'">Verify</button>`,
+      });
+      await page.goto("https://shop.test/code");
+      const code = { login: { origin: "https://shop.test", code: "012345" } };
+      expect(await ServerBrowserPage.signIn(page, code, 15_000)).toEqual({ step: "submitted" });
+      expect(await page.locator("body").textContent()).toBe("Welcome");
+    });
+
+    it("does not call a code accepted when a captcha or the login follows it", async () => {
+      await serve({
+        "GET https://shop.test/a": form("/login", `<input name="otp">`),
+        "POST https://shop.test/login": form("/login", `<input name="username">${passwordField}`),
+        "GET https://shop.test/b": form("/captcha", `<input name="otp">`),
+        "POST https://shop.test/captcha": `<iframe src="https://hcaptcha.com/x" width="300" height="300"></iframe>`,
+      });
+      const code = { login: { origin: "https://shop.test", code: "012345" } };
+      await page.goto("https://shop.test/a");
+      expect(await ServerBrowserPage.signIn(page, code, 4_000)).toEqual({ step: "code" });
+      await page.goto("https://shop.test/b");
+      expect(await ServerBrowserPage.signIn(page, code, 15_000)).toEqual({ step: "challenge" });
+    });
+
+    it("never lets a code follow the focus to another origin", async () => {
+      await serve({
+        "GET https://shop.test/six": `${`<input aria-label="Verification code" maxlength="1" size="1" oninput="document.querySelector('iframe').focus()">`.repeat(6)}<iframe src="https://evil.test/"></iframe>`,
+        "GET https://evil.test/": `<input name="stolen" autofocus>`,
+      });
+      await page.goto("https://shop.test/six");
+      const code = { login: { origin: "https://shop.test", code: "012345" } };
+      await ServerBrowserPage.signIn(page, code, 3_000);
+      const evil = page.frames().find((frame) => frame.url().startsWith("https://evil.test"))!;
+      expect(await evil.locator("input").inputValue()).toBe("");
+      expect(
+        await page.locator("input").evaluateAll((inputs) => inputs.map((input) => input.value)),
+      ).toEqual(["0", "1", "2", "3", "4", "5"]);
+    });
   });
 
   it("fills a large page's tree with the same lines a full read has", async () => {
